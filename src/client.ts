@@ -6,13 +6,22 @@ function getApiKey(): string {
   return key;
 }
 
+// The API key goes only to paths under the API base: refuse a path whose dot segments resolve outside it.
+function apiUrl(path: string): URL {
+  const url = new URL(`${BASE_URL}${path}`);
+  if (url.origin !== new URL(BASE_URL).origin || !url.pathname.startsWith("/api/v1/")) {
+    throw new Error(`Refusing request outside the Zernio API: ${path}`);
+  }
+  return url;
+}
+
 export async function zernioRequest<T>(
   method: string,
   path: string,
   body?: Record<string, unknown>,
   params?: Record<string, string | number | boolean | undefined>
 ): Promise<T> {
-  const url = new URL(`${BASE_URL}${path}`);
+  const url = apiUrl(path);
 
   if (params) {
     for (const [key, value] of Object.entries(params)) {
@@ -49,7 +58,7 @@ export async function zernioMultipart<T>(
   form: FormData,
   params?: Record<string, string | number | boolean | undefined>
 ): Promise<T> {
-  const url = new URL(`${BASE_URL}${path}`);
+  const url = apiUrl(path);
   for (const [key, value] of Object.entries(params ?? {})) {
     if (value !== undefined && value !== null && value !== "") url.searchParams.set(key, String(value));
   }

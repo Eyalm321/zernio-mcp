@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { zernioRequest } from "../client.js";
+import { apiPath } from "../path.js";
 
 export const commentTools = [
   {
@@ -78,7 +79,7 @@ export const commentTools = [
       view?: "full" | "summary";
     }) => {
       const { postId, ...query } = args;
-      return zernioRequest("GET", `/v1/inbox/comments/${postId}`, undefined, query);
+      return zernioRequest("GET", apiPath`/v1/inbox/comments/${postId}`, undefined, query);
     },
   },
   {
@@ -92,7 +93,7 @@ export const commentTools = [
       accountId: z.string().describe("The Zernio account ID to reply from"),
     }),
     handler: async (args: { postId: string; commentId: string; message: string; accountId: string }) => {
-      return zernioRequest("POST", `/v1/inbox/comments/${args.postId}`, {
+      return zernioRequest("POST", apiPath`/v1/inbox/comments/${args.postId}`, {
         accountId: args.accountId,
         commentId: args.commentId,
         message: args.message,
@@ -110,7 +111,7 @@ export const commentTools = [
       accountId: z.string().describe("The Zernio account ID to send from"),
     }),
     handler: async (args: { postId: string; commentId: string; message: string; accountId: string }) => {
-      return zernioRequest("POST", `/v1/inbox/comments/${args.postId}/${args.commentId}/private-reply`, {
+      return zernioRequest("POST", apiPath`/v1/inbox/comments/${args.postId}/${args.commentId}/private-reply`, {
         message: args.message,
         accountId: args.accountId,
       });
@@ -126,7 +127,7 @@ export const commentTools = [
       accountId: z.string().describe("The Zernio account ID"),
     }),
     handler: async (args: { postId: string; commentId: string; accountId: string }) => {
-      return zernioRequest("POST", `/v1/inbox/comments/${args.postId}/${args.commentId}/like`, {
+      return zernioRequest("POST", apiPath`/v1/inbox/comments/${args.postId}/${args.commentId}/like`, {
         accountId: args.accountId,
       });
     },
@@ -141,7 +142,7 @@ export const commentTools = [
       accountId: z.string().describe("The Zernio account ID"),
     }),
     handler: async (args: { postId: string; commentId: string; accountId: string }) => {
-      return zernioRequest("POST", `/v1/inbox/comments/${args.postId}/${args.commentId}/hide`, {
+      return zernioRequest("POST", apiPath`/v1/inbox/comments/${args.postId}/${args.commentId}/hide`, {
         accountId: args.accountId,
       });
     },
@@ -157,7 +158,7 @@ export const commentTools = [
     }),
     handler: async (args: { postId: string; commentId: string; accountId: string }) => {
       // The API takes accountId and commentId as query parameters on DELETE, not a body.
-      return zernioRequest("DELETE", `/v1/inbox/comments/${args.postId}`, undefined, {
+      return zernioRequest("DELETE", apiPath`/v1/inbox/comments/${args.postId}`, undefined, {
         accountId: args.accountId,
         commentId: args.commentId,
       });
@@ -174,7 +175,7 @@ export const commentTools = [
     }),
     handler: async (args: { postId: string; commentId: string; accountId: string }) => {
       // The API takes accountId as a query parameter on DELETE, not a body.
-      return zernioRequest("DELETE", `/v1/inbox/comments/${args.postId}/${args.commentId}/hide`, undefined, {
+      return zernioRequest("DELETE", apiPath`/v1/inbox/comments/${args.postId}/${args.commentId}/hide`, undefined, {
         accountId: args.accountId,
       });
     },

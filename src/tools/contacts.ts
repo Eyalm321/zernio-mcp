@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { zernioRequest } from "../client.js";
+import { apiPath } from "../path.js";
 
 export const contactTools = [
   {
@@ -20,7 +21,7 @@ export const contactTools = [
       contactId: z.string().describe("The contact ID"),
     }),
     handler: async (args: { contactId: string }) => {
-      return zernioRequest("GET", `/v1/contacts/${args.contactId}`);
+      return zernioRequest("GET", apiPath`/v1/contacts/${args.contactId}`);
     },
   },
   {
@@ -45,7 +46,7 @@ export const contactTools = [
       phone: z.string().optional().describe("Updated phone"),
     }),
     handler: async (args: { contactId: string; name?: string; email?: string; phone?: string }) => {
-      return zernioRequest("PUT", `/v1/contacts/${args.contactId}`, { name: args.name, email: args.email, phone: args.phone });
+      return zernioRequest("PUT", apiPath`/v1/contacts/${args.contactId}`, { name: args.name, email: args.email, phone: args.phone });
     },
   },
   {
@@ -55,7 +56,7 @@ export const contactTools = [
       contactId: z.string().describe("The contact ID to delete"),
     }),
     handler: async (args: { contactId: string }) => {
-      return zernioRequest("DELETE", `/v1/contacts/${args.contactId}`);
+      return zernioRequest("DELETE", apiPath`/v1/contacts/${args.contactId}`);
     },
   },
   {
@@ -79,7 +80,7 @@ export const contactTools = [
       contactId: z.string().describe("The contact ID"),
     }),
     handler: async (args: { contactId: string }) => {
-      return zernioRequest("GET", `/v1/contacts/${args.contactId}/channels`);
+      return zernioRequest("GET", apiPath`/v1/contacts/${args.contactId}/channels`);
     },
   },
   {
@@ -91,7 +92,7 @@ export const contactTools = [
       value: z.string().describe("The new value for the field"),
     }),
     handler: async (args: { contactId: string; fieldSlug: string; value: string }) => {
-      return zernioRequest("PUT", `/v1/contacts/${args.contactId}/fields/${args.fieldSlug}`, { value: args.value });
+      return zernioRequest("PUT", apiPath`/v1/contacts/${args.contactId}/fields/${args.fieldSlug}`, { value: args.value });
     },
   },
   {
@@ -121,7 +122,7 @@ export const contactTools = [
       fieldId: z.string().describe("The custom field ID to delete"),
     }),
     handler: async (args: { fieldId: string }) => {
-      return zernioRequest("DELETE", `/v1/custom-fields/${args.fieldId}`);
+      return zernioRequest("DELETE", apiPath`/v1/custom-fields/${args.fieldId}`);
     },
   },
 ];

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Security
+- Every id put into a request path is percent-encoded, and empty, `.` and `..` ids are refused, so an id holding `../`, `?` or `#` can no longer move a call (and its API key) to another API path. The client also refuses any URL that resolves outside `/api/v1/`.
+
 ### Maintenance
 - `npm run dev` builds with `tsc` and runs `dist/index.js` instead of `ts-node`, which needs the TypeScript JS API that TypeScript 7 no longer ships. `ts-node` leaves devDependencies. The published package is unchanged.
 

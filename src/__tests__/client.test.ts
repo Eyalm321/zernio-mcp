@@ -15,6 +15,13 @@ describe("zernioRequest", () => {
     vi.unstubAllGlobals();
   });
 
+  it("refuses a path whose dot segments resolve outside the API", async () => {
+    await expect(zernioRequest("GET", "/v1/../../x")).rejects.toThrow("Refusing request outside the Zernio API");
+    await expect(zernioRequest("GET", "/v1/posts/%2e%2e/%2e%2e/%2e%2e/x")).rejects.toThrow("Refusing request outside the Zernio API");
+    await expect(zernioMultipart("/v1/../../x", new FormData())).rejects.toThrow("Refusing request outside the Zernio API");
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+
   it("throws if ZERNIO_API_KEY is not set", async () => {
     vi.stubEnv("ZERNIO_API_KEY", "");
     await expect(zernioRequest("GET", "/v1/test")).rejects.toThrow(

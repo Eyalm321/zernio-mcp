@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { zernioRequest } from "../client.js";
+import { apiPath } from "../path.js";
 
 export const automationTools = [
   {
@@ -20,7 +21,7 @@ export const automationTools = [
       automationId: z.string().describe("The automation ID"),
     }),
     handler: async (args: { automationId: string }) => {
-      return zernioRequest("GET", `/v1/automations/${args.automationId}`);
+      return zernioRequest("GET", apiPath`/v1/automations/${args.automationId}`);
     },
   },
   {
@@ -54,7 +55,7 @@ export const automationTools = [
       isActive: z.boolean().optional().describe("Enable or disable the automation"),
     }),
     handler: async (args: { automationId: string; name?: string; triggerKeywords?: string[]; replyMessage?: string; isActive?: boolean }) => {
-      return zernioRequest("PUT", `/v1/automations/${args.automationId}`, {
+      return zernioRequest("PUT", apiPath`/v1/automations/${args.automationId}`, {
         name: args.name,
         triggerKeywords: args.triggerKeywords,
         replyMessage: args.replyMessage,
@@ -69,7 +70,7 @@ export const automationTools = [
       automationId: z.string().describe("The automation ID to delete"),
     }),
     handler: async (args: { automationId: string }) => {
-      return zernioRequest("DELETE", `/v1/automations/${args.automationId}`);
+      return zernioRequest("DELETE", apiPath`/v1/automations/${args.automationId}`);
     },
   },
   {
@@ -80,7 +81,7 @@ export const automationTools = [
       limit: z.number().optional().describe("Max log entries to return"),
     }),
     handler: async (args: { automationId: string; limit?: number }) => {
-      return zernioRequest("GET", `/v1/automations/${args.automationId}/logs`, undefined, { limit: args.limit });
+      return zernioRequest("GET", apiPath`/v1/automations/${args.automationId}/logs`, undefined, { limit: args.limit });
     },
   },
 ];

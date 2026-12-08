@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { zernioRequest } from "../client.js";
+import { apiPath } from "../path.js";
 
 export const messageTools = [
   {
@@ -26,7 +27,7 @@ export const messageTools = [
       accountId: z.string().describe("The Zernio account ID the conversation belongs to (accountId from zernio_list_conversations); the API requires it"),
     }),
     handler: async (args: { conversationId: string; accountId: string }) => {
-      return zernioRequest("GET", `/v1/inbox/conversations/${args.conversationId}`, undefined, { accountId: args.accountId });
+      return zernioRequest("GET", apiPath`/v1/inbox/conversations/${args.conversationId}`, undefined, { accountId: args.accountId });
     },
   },
   {
@@ -38,7 +39,7 @@ export const messageTools = [
       limit: z.number().optional().describe("Max messages to return (default 50)"),
     }),
     handler: async (args: { conversationId: string; accountId: string; limit?: number }) => {
-      return zernioRequest("GET", `/v1/inbox/conversations/${args.conversationId}/messages`, undefined, {
+      return zernioRequest("GET", apiPath`/v1/inbox/conversations/${args.conversationId}/messages`, undefined, {
         accountId: args.accountId,
         limit: args.limit,
       });
@@ -69,7 +70,7 @@ export const messageTools = [
       messagingType?: "RESPONSE" | "UPDATE" | "MESSAGE_TAG";
       messageTag?: "CONFIRMED_EVENT_UPDATE" | "POST_PURCHASE_UPDATE" | "ACCOUNT_UPDATE" | "HUMAN_AGENT";
     }) => {
-      return zernioRequest("POST", `/v1/inbox/conversations/${args.conversationId}/messages`, {
+      return zernioRequest("POST", apiPath`/v1/inbox/conversations/${args.conversationId}/messages`, {
         accountId: args.accountId,
         message: args.message,
         ...(args.messagingType !== undefined && { messagingType: args.messagingType }),
@@ -118,7 +119,7 @@ export const messageTools = [
       accountId: z.string().describe("The Zernio account ID the conversation belongs to (accountId from zernio_list_conversations); the API requires it"),
     }),
     handler: async (args: { conversationId: string; accountId: string }) => {
-      return zernioRequest("POST", `/v1/inbox/conversations/${args.conversationId}/typing`, { accountId: args.accountId });
+      return zernioRequest("POST", apiPath`/v1/inbox/conversations/${args.conversationId}/typing`, { accountId: args.accountId });
     },
   },
   {
@@ -132,7 +133,7 @@ export const messageTools = [
       accountId: z.string().describe("The Zernio account ID the conversation belongs to (accountId from zernio_list_conversations); the API requires it"),
     }),
     handler: async (args: { conversationId: string; messageId: string; emoji: string; action: string; accountId: string }) => {
-      const path = `/v1/inbox/conversations/${args.conversationId}/messages/${args.messageId}/reactions`;
+      const path = apiPath`/v1/inbox/conversations/${args.conversationId}/messages/${args.messageId}/reactions`;
       // The API takes accountId in the body on POST and as a query parameter on DELETE.
       if (args.action === "remove") {
         return zernioRequest("DELETE", path, undefined, { accountId: args.accountId });
@@ -149,7 +150,7 @@ export const messageTools = [
       accountId: z.string().describe("The Zernio account ID the conversation belongs to (accountId from zernio_list_conversations); the API requires it"),
     }),
     handler: async (args: { conversationId: string; status: string; accountId: string }) => {
-      return zernioRequest("PUT", `/v1/inbox/conversations/${args.conversationId}`, {
+      return zernioRequest("PUT", apiPath`/v1/inbox/conversations/${args.conversationId}`, {
         accountId: args.accountId,
         status: args.status,
       });
@@ -166,7 +167,7 @@ export const messageTools = [
     }),
     handler: async (args: { conversationId: string; messageId: string; message: string; accountId: string }) => {
       // The API's field for the new text is `text`.
-      return zernioRequest("PATCH", `/v1/inbox/conversations/${args.conversationId}/messages/${args.messageId}`, {
+      return zernioRequest("PATCH", apiPath`/v1/inbox/conversations/${args.conversationId}/messages/${args.messageId}`, {
         accountId: args.accountId,
         text: args.message,
       });
@@ -182,7 +183,7 @@ export const messageTools = [
     }),
     handler: async (args: { conversationId: string; messageId: string; accountId: string }) => {
       // The API takes accountId as a query parameter on DELETE.
-      return zernioRequest("DELETE", `/v1/inbox/conversations/${args.conversationId}/messages/${args.messageId}`, undefined, {
+      return zernioRequest("DELETE", apiPath`/v1/inbox/conversations/${args.conversationId}/messages/${args.messageId}`, undefined, {
         accountId: args.accountId,
       });
     },

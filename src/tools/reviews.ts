@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { zernioRequest } from "../client.js";
+import { apiPath } from "../path.js";
 
 export const reviewTools = [
   {
@@ -56,7 +57,7 @@ export const reviewTools = [
       message: z.string().describe("Your reply text"),
     }),
     handler: async (args: { reviewId: string; accountId: string; message: string }) => {
-      return zernioRequest("POST", `/v1/inbox/reviews/${args.reviewId}/reply`, {
+      return zernioRequest("POST", apiPath`/v1/inbox/reviews/${args.reviewId}/reply`, {
         accountId: args.accountId,
         message: args.message,
       });
@@ -71,7 +72,7 @@ export const reviewTools = [
       accountId: z.string().describe("The Zernio account ID"),
     }),
     handler: async (args: { reviewId: string; accountId: string }) => {
-      return zernioRequest("DELETE", `/v1/inbox/reviews/${args.reviewId}/reply`, {
+      return zernioRequest("DELETE", apiPath`/v1/inbox/reviews/${args.reviewId}/reply`, {
         accountId: args.accountId,
       });
     },
