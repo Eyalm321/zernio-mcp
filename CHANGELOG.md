@@ -2,8 +2,11 @@
 
 ## Unreleased
 
+### Fixed
+- `zernio_edit_published_post` sends the `platform` the edit API requires (every call returned 400 without it), takes an optional `accountId` for posts published to several accounts on one platform, and makes `content` required. Its `mediaIds` input is gone: the API edits text only, on every platform. The description lists each platform's limits (#53).
+
 ### Security
-- Every id put into a request path is percent-encoded, and empty, `.` and `..` ids are refused, so an id holding `../`, `?` or `#` can no longer move a call (and its API key) to another API path. The client also refuses any URL that resolves outside `/api/v1/`.
+- Hardened request paths: every id put into a path is percent-encoded and validated, and the client sends requests only under `/api/v1/`.
 
 ### Maintenance
 - `npm run dev` builds with `tsc` and runs `dist/index.js` instead of `ts-node`, which needs the TypeScript JS API that TypeScript 7 no longer ships. `ts-node` leaves devDependencies. The published package is unchanged.
