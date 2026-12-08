@@ -354,11 +354,20 @@ describe("postTools", () => {
   describe("zernio_edit_published_post", () => {
     const tool = postTools.find((t) => t.name === "zernio_edit_published_post")!;
     it("exists with description", () => { expect(tool).toBeDefined(); expect(tool.description).toBeTruthy(); });
-    it("calls zernioRequest correctly", async () => {
-      await tool.handler({ postId: "post-1", content: "Edited content", mediaIds: ["m-2"] });
-      expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/posts/post-1/edit", {
-        content: "Edited content", mediaIds: ["m-2"],
-      });
+    it("sends platform and content", async () => {
+      await tool.handler({ postId: "post-1", platform: "facebook", content: "Edited content" });
+      expect(mockRequest.mock.calls[0]).toEqual(["POST", "/v1/posts/post-1/edit", { platform: "facebook", content: "Edited content" }]);
+    });
+    it("sends accountId when given", async () => {
+      await tool.handler({ postId: "post-1", platform: "linkedin", content: "Edited", accountId: "acc-2" });
+      expect(mockRequest.mock.calls[0]).toEqual(["POST", "/v1/posts/post-1/edit", { platform: "linkedin", content: "Edited", accountId: "acc-2" }]);
+    });
+    it("requires platform and content, rejects unknown platforms, has no media input", () => {
+      expect(tool.inputSchema.safeParse({ postId: "p", content: "x" }).success).toBe(false);
+      expect(tool.inputSchema.safeParse({ postId: "p", platform: "facebook" }).success).toBe(false);
+      expect(tool.inputSchema.safeParse({ postId: "p", platform: "instagram", content: "x" }).success).toBe(false);
+      expect(tool.inputSchema.safeParse({ postId: "p", platform: "facebook", content: "x" }).success).toBe(true);
+      expect(Object.keys((tool.inputSchema as unknown as { shape: Record<string, unknown> }).shape)).not.toContain("mediaIds");
     });
   });
 

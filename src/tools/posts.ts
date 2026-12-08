@@ -434,14 +434,25 @@ export const postTools = [
   },
   {
     name: "zernio_edit_published_post",
-    description: "Edit a post that has already been published.",
+    description:
+      "Edit the TEXT of an already-published post. Media cannot be changed on any platform. Supported on twitter (X Premium only, within 1 hour, max 5 edits, no threads; X returns a new post id), discord, facebook (only posts created through Zernio), reddit (self-post body only, never the title), linkedin (3,000 chars), telegram (4,096 chars; caption only on media posts, 1,024 chars), pinterest (description only, 800 chars; Pinterest's endpoint is in closed beta and may refuse), googlebusiness (summary text only), youtube (description only; title and tags go through zernio_update_post_metadata) and slack (4,000 chars). When the post went to several accounts on the same platform, pass accountId or the API returns 409.",
     inputSchema: z.object({
       postId: z.string().describe("The published post ID to edit"),
-      content: z.string().optional().describe("Updated post content"),
-      mediaIds: z.array(z.string()).optional().describe("Updated list of media IDs"),
+      platform: z
+        .enum(["twitter", "discord", "facebook", "reddit", "linkedin", "telegram", "pinterest", "googlebusiness", "youtube", "slack"])
+        .describe("The platform whose copy of the post to edit"),
+      content: z.string().describe("The new post text"),
+      accountId: z
+        .string()
+        .optional()
+        .describe("Which account's copy to edit, required when the post was published to several accounts on the same platform"),
     }),
-    handler: async (args: { postId: string; content?: string; mediaIds?: string[] }) => {
-      return zernioRequest("POST", `/v1/posts/${args.postId}/edit`, { content: args.content, mediaIds: args.mediaIds });
+    handler: async (args: { postId: string; platform: string; content: string; accountId?: string }) => {
+      return zernioRequest("POST", `/v1/posts/${args.postId}/edit`, {
+        platform: args.platform,
+        content: args.content,
+        ...(args.accountId !== undefined ? { accountId: args.accountId } : {}),
+      });
     },
   },
   {
