@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { zernioRequest } from "../client.js";
+import { apiPath } from "../path.js";
 
 export const connectTools = [
   {
@@ -10,7 +11,7 @@ export const connectTools = [
       profileId: z.string().describe("The Zernio profile ID to attach the account to"),
     }),
     handler: async (args: { platform: string; profileId: string }) => {
-      return zernioRequest("GET", `/v1/connect/${args.platform}`, undefined, { profileId: args.profileId });
+      return zernioRequest("GET", apiPath`/v1/connect/${args.platform}`, undefined, { profileId: args.profileId });
     },
   },
   {

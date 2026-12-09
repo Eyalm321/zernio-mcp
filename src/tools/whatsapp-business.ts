@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { zernioRequest } from "../client.js";
+import { apiPath } from "../path.js";
 
 export const whatsappBusinessTools = [
   {
@@ -105,7 +106,7 @@ export const whatsappBusinessTools = [
       method: z.enum(["sms", "voice"]).describe("Verification method: sms or voice"),
     }),
     handler: async (args: { accountId: string; phoneNumberId: string; method: "sms" | "voice" }) => {
-      return zernioRequest("POST", `/v1/whatsapp/phone-numbers/${args.phoneNumberId}/request-code`, {
+      return zernioRequest("POST", apiPath`/v1/whatsapp/phone-numbers/${args.phoneNumberId}/request-code`, {
         accountId: args.accountId,
         method: args.method,
       });
@@ -120,7 +121,7 @@ export const whatsappBusinessTools = [
       code: z.string().describe("The 6-digit verification code received"),
     }),
     handler: async (args: { accountId: string; phoneNumberId: string; code: string }) => {
-      return zernioRequest("POST", `/v1/whatsapp/phone-numbers/${args.phoneNumberId}/verify`, {
+      return zernioRequest("POST", apiPath`/v1/whatsapp/phone-numbers/${args.phoneNumberId}/verify`, {
         accountId: args.accountId,
         code: args.code,
       });
@@ -150,7 +151,7 @@ export const whatsappBusinessTools = [
       accountId: z.string().describe("The WhatsApp Business account ID"),
     }),
     handler: async (args: { flowId: string; accountId: string }) => {
-      return zernioRequest("POST", `/v1/whatsapp/flows/${args.flowId}/publish`, { accountId: args.accountId });
+      return zernioRequest("POST", apiPath`/v1/whatsapp/flows/${args.flowId}/publish`, { accountId: args.accountId });
     },
   },
   {
@@ -162,7 +163,7 @@ export const whatsappBusinessTools = [
       flowJson: z.string().describe("The flow JSON definition as a string"),
     }),
     handler: async (args: { flowId: string; accountId: string; flowJson: string }) => {
-      return zernioRequest("POST", `/v1/whatsapp/flows/${args.flowId}/upload`, {
+      return zernioRequest("POST", apiPath`/v1/whatsapp/flows/${args.flowId}/upload`, {
         accountId: args.accountId,
         flowJson: args.flowJson,
       });
@@ -203,7 +204,7 @@ export const whatsappBusinessTools = [
       participants: z.array(z.string()).describe("Phone numbers to add (with country code)"),
     }),
     handler: async (args: { groupId: string; accountId: string; participants: string[] }) => {
-      return zernioRequest("POST", `/v1/whatsapp/wa-groups/${args.groupId}/participants`, {
+      return zernioRequest("POST", apiPath`/v1/whatsapp/wa-groups/${args.groupId}/participants`, {
         accountId: args.accountId,
         participants: args.participants,
       });
@@ -218,7 +219,7 @@ export const whatsappBusinessTools = [
       participants: z.array(z.string()).describe("Phone numbers to remove (with country code)"),
     }),
     handler: async (args: { groupId: string; accountId: string; participants: string[] }) => {
-      return zernioRequest("DELETE", `/v1/whatsapp/wa-groups/${args.groupId}/participants`, {
+      return zernioRequest("DELETE", apiPath`/v1/whatsapp/wa-groups/${args.groupId}/participants`, {
         accountId: args.accountId,
         participants: args.participants,
       });
@@ -232,7 +233,7 @@ export const whatsappBusinessTools = [
       accountId: z.string().describe("The WhatsApp Business account ID"),
     }),
     handler: async (args: { groupId: string; accountId: string }) => {
-      return zernioRequest("POST", `/v1/whatsapp/wa-groups/${args.groupId}/invite-link`, { accountId: args.accountId });
+      return zernioRequest("POST", apiPath`/v1/whatsapp/wa-groups/${args.groupId}/invite-link`, { accountId: args.accountId });
     },
   },
   {
@@ -243,7 +244,7 @@ export const whatsappBusinessTools = [
       accountId: z.string().describe("The WhatsApp Business account ID"),
     }),
     handler: async (args: { groupId: string; accountId: string }) => {
-      return zernioRequest("GET", `/v1/whatsapp/wa-groups/${args.groupId}/join-requests`, undefined, { accountId: args.accountId });
+      return zernioRequest("GET", apiPath`/v1/whatsapp/wa-groups/${args.groupId}/join-requests`, undefined, { accountId: args.accountId });
     },
   },
   {
@@ -255,7 +256,7 @@ export const whatsappBusinessTools = [
       requestIds: z.array(z.string()).describe("List of join request IDs to approve"),
     }),
     handler: async (args: { groupId: string; accountId: string; requestIds: string[] }) => {
-      return zernioRequest("POST", `/v1/whatsapp/wa-groups/${args.groupId}/join-requests`, {
+      return zernioRequest("POST", apiPath`/v1/whatsapp/wa-groups/${args.groupId}/join-requests`, {
         accountId: args.accountId,
         requestIds: args.requestIds,
       });
@@ -269,7 +270,7 @@ export const whatsappBusinessTools = [
       accountId: z.string().describe("The WhatsApp Business account ID"),
     }),
     handler: async (args: { templateName: string; accountId: string }) => {
-      return zernioRequest("GET", `/v1/whatsapp/templates/${args.templateName}`, undefined, { accountId: args.accountId });
+      return zernioRequest("GET", apiPath`/v1/whatsapp/templates/${args.templateName}`, undefined, { accountId: args.accountId });
     },
   },
   {
@@ -283,7 +284,7 @@ export const whatsappBusinessTools = [
       footer: z.string().optional().describe("Updated footer text"),
     }),
     handler: async (args: { templateName: string; accountId: string; body?: string; header?: string; footer?: string }) => {
-      return zernioRequest("PATCH", `/v1/whatsapp/templates/${args.templateName}`, {
+      return zernioRequest("PATCH", apiPath`/v1/whatsapp/templates/${args.templateName}`, {
         accountId: args.accountId,
         body: args.body,
         header: args.header,
@@ -299,7 +300,7 @@ export const whatsappBusinessTools = [
       accountId: z.string().describe("The WhatsApp Business account ID"),
     }),
     handler: async (args: { templateName: string; accountId: string }) => {
-      return zernioRequest("DELETE", `/v1/whatsapp/templates/${args.templateName}`, { accountId: args.accountId });
+      return zernioRequest("DELETE", apiPath`/v1/whatsapp/templates/${args.templateName}`, { accountId: args.accountId });
     },
   },
   {
@@ -310,7 +311,7 @@ export const whatsappBusinessTools = [
       accountId: z.string().describe("The WhatsApp Business account ID"),
     }),
     handler: async (args: { phoneNumberId: string; accountId: string }) => {
-      return zernioRequest("GET", `/v1/whatsapp/phone-numbers/${args.phoneNumberId}`, undefined, { accountId: args.accountId });
+      return zernioRequest("GET", apiPath`/v1/whatsapp/phone-numbers/${args.phoneNumberId}`, undefined, { accountId: args.accountId });
     },
   },
   {
@@ -321,7 +322,7 @@ export const whatsappBusinessTools = [
       accountId: z.string().describe("The WhatsApp Business account ID"),
     }),
     handler: async (args: { phoneNumberId: string; accountId: string }) => {
-      return zernioRequest("DELETE", `/v1/whatsapp/phone-numbers/${args.phoneNumberId}`, { accountId: args.accountId });
+      return zernioRequest("DELETE", apiPath`/v1/whatsapp/phone-numbers/${args.phoneNumberId}`, { accountId: args.accountId });
     },
   },
   {
@@ -371,7 +372,7 @@ export const whatsappBusinessTools = [
       name: z.string().optional().describe("Updated flow name"),
     }),
     handler: async (args: { flowId: string; accountId: string; name?: string }) => {
-      return zernioRequest("PATCH", `/v1/whatsapp/flows/${args.flowId}`, {
+      return zernioRequest("PATCH", apiPath`/v1/whatsapp/flows/${args.flowId}`, {
         accountId: args.accountId,
         name: args.name,
       });
@@ -385,7 +386,7 @@ export const whatsappBusinessTools = [
       accountId: z.string().describe("The WhatsApp Business account ID"),
     }),
     handler: async (args: { flowId: string; accountId: string }) => {
-      return zernioRequest("DELETE", `/v1/whatsapp/flows/${args.flowId}`, { accountId: args.accountId });
+      return zernioRequest("DELETE", apiPath`/v1/whatsapp/flows/${args.flowId}`, { accountId: args.accountId });
     },
   },
   {
@@ -396,7 +397,7 @@ export const whatsappBusinessTools = [
       accountId: z.string().describe("The WhatsApp Business account ID"),
     }),
     handler: async (args: { flowId: string; accountId: string }) => {
-      return zernioRequest("GET", `/v1/whatsapp/flows/${args.flowId}/json`, undefined, { accountId: args.accountId });
+      return zernioRequest("GET", apiPath`/v1/whatsapp/flows/${args.flowId}/json`, undefined, { accountId: args.accountId });
     },
   },
   {
@@ -407,7 +408,7 @@ export const whatsappBusinessTools = [
       accountId: z.string().describe("The WhatsApp Business account ID"),
     }),
     handler: async (args: { flowId: string; accountId: string }) => {
-      return zernioRequest("POST", `/v1/whatsapp/flows/${args.flowId}/deprecate`, { accountId: args.accountId });
+      return zernioRequest("POST", apiPath`/v1/whatsapp/flows/${args.flowId}/deprecate`, { accountId: args.accountId });
     },
   },
   {
@@ -434,7 +435,7 @@ export const whatsappBusinessTools = [
       accountId: z.string().describe("The WhatsApp Business account ID"),
     }),
     handler: async (args: { groupId: string; accountId: string }) => {
-      return zernioRequest("GET", `/v1/whatsapp/wa-groups/${args.groupId}`, undefined, { accountId: args.accountId });
+      return zernioRequest("GET", apiPath`/v1/whatsapp/wa-groups/${args.groupId}`, undefined, { accountId: args.accountId });
     },
   },
   {
@@ -446,7 +447,7 @@ export const whatsappBusinessTools = [
       name: z.string().optional().describe("Updated group name"),
     }),
     handler: async (args: { groupId: string; accountId: string; name?: string }) => {
-      return zernioRequest("POST", `/v1/whatsapp/wa-groups/${args.groupId}`, {
+      return zernioRequest("POST", apiPath`/v1/whatsapp/wa-groups/${args.groupId}`, {
         accountId: args.accountId,
         name: args.name,
       });
@@ -460,7 +461,7 @@ export const whatsappBusinessTools = [
       accountId: z.string().describe("The WhatsApp Business account ID"),
     }),
     handler: async (args: { groupId: string; accountId: string }) => {
-      return zernioRequest("DELETE", `/v1/whatsapp/wa-groups/${args.groupId}`, { accountId: args.accountId });
+      return zernioRequest("DELETE", apiPath`/v1/whatsapp/wa-groups/${args.groupId}`, { accountId: args.accountId });
     },
   },
   {
@@ -472,7 +473,7 @@ export const whatsappBusinessTools = [
       requestIds: z.array(z.string()).describe("List of join request IDs to reject"),
     }),
     handler: async (args: { groupId: string; accountId: string; requestIds: string[] }) => {
-      return zernioRequest("DELETE", `/v1/whatsapp/wa-groups/${args.groupId}/join-requests`, {
+      return zernioRequest("DELETE", apiPath`/v1/whatsapp/wa-groups/${args.groupId}/join-requests`, {
         accountId: args.accountId,
         requestIds: args.requestIds,
       });
@@ -536,7 +537,7 @@ export const whatsappBusinessTools = [
       accountId: z.string().describe("The WhatsApp Business account ID"),
     }),
     handler: async (args: { contactId: string; accountId: string }) => {
-      return zernioRequest("GET", `/v1/whatsapp/contacts/${args.contactId}`, undefined, { accountId: args.accountId });
+      return zernioRequest("GET", apiPath`/v1/whatsapp/contacts/${args.contactId}`, undefined, { accountId: args.accountId });
     },
   },
   {
@@ -549,7 +550,7 @@ export const whatsappBusinessTools = [
       email: z.string().optional().describe("Updated contact email"),
     }),
     handler: async (args: { contactId: string; accountId: string; name?: string; email?: string }) => {
-      return zernioRequest("PUT", `/v1/whatsapp/contacts/${args.contactId}`, {
+      return zernioRequest("PUT", apiPath`/v1/whatsapp/contacts/${args.contactId}`, {
         accountId: args.accountId,
         name: args.name,
         email: args.email,
@@ -564,7 +565,7 @@ export const whatsappBusinessTools = [
       accountId: z.string().describe("The WhatsApp Business account ID"),
     }),
     handler: async (args: { contactId: string; accountId: string }) => {
-      return zernioRequest("DELETE", `/v1/whatsapp/contacts/${args.contactId}`, { accountId: args.accountId });
+      return zernioRequest("DELETE", apiPath`/v1/whatsapp/contacts/${args.contactId}`, { accountId: args.accountId });
     },
   },
   {

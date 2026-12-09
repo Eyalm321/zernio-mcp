@@ -2,6 +2,7 @@ import { z } from "zod";
 import { readFileSync } from "node:fs";
 import { basename, extname } from "node:path";
 import { zernioRequest, zernioMultipart } from "../client.js";
+import { apiPath } from "../path.js";
 
 const MIME_TYPES: Record<string, string> = {
   ".jpg": "image/jpeg",
@@ -131,7 +132,7 @@ export const postTools = [
       postId: z.string().describe("The post ID"),
     }),
     handler: async (args: { postId: string }) => {
-      return zernioRequest("GET", `/v1/posts/${args.postId}`);
+      return zernioRequest("GET", apiPath`/v1/posts/${args.postId}`);
     },
   },
   {
@@ -199,11 +200,11 @@ export const postTools = [
     handler: async (args: { postId: string; content?: string; mediaItems?: Array<{ type: string; url: string }>; scheduledFor?: string; tags?: string[] }) => {
       // The update carries no platforms, so read the post's targets only when the new text has such a link.
       if (args.content && FACEBOOK_LINK.test(args.content)) {
-        const current = (await zernioRequest("GET", `/v1/posts/${args.postId}`)) as { post?: { platforms?: Array<{ platform: string; customContent?: string }> } };
+        const current = (await zernioRequest("GET", apiPath`/v1/posts/${args.postId}`)) as { post?: { platforms?: Array<{ platform: string; customContent?: string }> } };
         // This tool sends no per-platform text, so the only fix it can offer is in content.
         refuseFacebookLinks(args.content, current?.post?.platforms, "Remove the link from content");
       }
-      return zernioRequest("PUT", `/v1/posts/${args.postId}`, {
+      return zernioRequest("PUT", apiPath`/v1/posts/${args.postId}`, {
         content: args.content,
         mediaItems: args.mediaItems,
         scheduledFor: args.scheduledFor,
@@ -218,7 +219,7 @@ export const postTools = [
       postId: z.string().describe("The post ID to delete"),
     }),
     handler: async (args: { postId: string }) => {
-      return zernioRequest("DELETE", `/v1/posts/${args.postId}`);
+      return zernioRequest("DELETE", apiPath`/v1/posts/${args.postId}`);
     },
   },
   {
@@ -228,7 +229,7 @@ export const postTools = [
       postId: z.string().describe("The post ID to publish now"),
     }),
     handler: async (args: { postId: string }) => {
-      return zernioRequest("POST", `/v1/posts/${args.postId}/publish`);
+      return zernioRequest("POST", apiPath`/v1/posts/${args.postId}/publish`);
     },
   },
   {
@@ -241,7 +242,7 @@ export const postTools = [
     handler: async (args: { postId: string }) => {
       // Zernio has no duplicate route (POST /v1/posts/{id}/duplicate answers endpoint_not_found), so read the
       // post and create a draft from the fields a create request accepts.
-      const res = (await zernioRequest("GET", `/v1/posts/${args.postId}`)) as { post?: SourcePost };
+      const res = (await zernioRequest("GET", apiPath`/v1/posts/${args.postId}`)) as { post?: SourcePost };
       const post = res?.post;
       if (!post) throw new Error(`Post ${args.postId} not found`);
       // A team that does not retain content gets title, content and every customContent back as null
@@ -280,7 +281,7 @@ export const postTools = [
       postId: z.string().describe("The failed post ID to retry"),
     }),
     handler: async (args: { postId: string }) => {
-      return zernioRequest("POST", `/v1/posts/${args.postId}/retry`);
+      return zernioRequest("POST", apiPath`/v1/posts/${args.postId}/retry`);
     },
   },
   {
@@ -335,7 +336,7 @@ export const postTools = [
       mediaId: z.string().describe("The media ID to delete"),
     }),
     handler: async (args: { mediaId: string }) => {
-      return zernioRequest("DELETE", `/v1/media/${args.mediaId}`);
+      return zernioRequest("DELETE", apiPath`/v1/media/${args.mediaId}`);
     },
   },
   {
@@ -353,7 +354,7 @@ export const postTools = [
       postId: z.string().describe("The post ID"),
     }),
     handler: async (args: { postId: string }) => {
-      return zernioRequest("GET", `/v1/posts/${args.postId}/approval`);
+      return zernioRequest("GET", apiPath`/v1/posts/${args.postId}/approval`);
     },
   },
   {
@@ -364,7 +365,7 @@ export const postTools = [
       note: z.string().optional().describe("Optional approval note"),
     }),
     handler: async (args: { postId: string; note?: string }) => {
-      return zernioRequest("POST", `/v1/posts/${args.postId}/approve`, { note: args.note });
+      return zernioRequest("POST", apiPath`/v1/posts/${args.postId}/approve`, { note: args.note });
     },
   },
   {
@@ -375,7 +376,7 @@ export const postTools = [
       reason: z.string().optional().describe("Reason for rejection"),
     }),
     handler: async (args: { postId: string; reason?: string }) => {
-      return zernioRequest("POST", `/v1/posts/${args.postId}/reject`, { reason: args.reason });
+      return zernioRequest("POST", apiPath`/v1/posts/${args.postId}/reject`, { reason: args.reason });
     },
   },
   {
@@ -448,7 +449,7 @@ export const postTools = [
         .describe("Which account's copy to edit, required when the post was published to several accounts on the same platform"),
     }),
     handler: async (args: { postId: string; platform: string; content: string; accountId?: string }) => {
-      return zernioRequest("POST", `/v1/posts/${args.postId}/edit`, {
+      return zernioRequest("POST", apiPath`/v1/posts/${args.postId}/edit`, {
         platform: args.platform,
         content: args.content,
         ...(args.accountId !== undefined ? { accountId: args.accountId } : {}),
@@ -463,7 +464,7 @@ export const postTools = [
       platform: z.string().describe("The platform to unpublish from (e.g. facebook, instagram, twitter, linkedin)"),
     }),
     handler: async (args: { postId: string; platform: string }) => {
-      return zernioRequest("POST", `/v1/posts/${args.postId}/unpublish`, { platform: args.platform });
+      return zernioRequest("POST", apiPath`/v1/posts/${args.postId}/unpublish`, { platform: args.platform });
     },
   },
   {
@@ -475,7 +476,7 @@ export const postTools = [
       labels: z.array(z.string()).optional().describe("Updated labels for the post"),
     }),
     handler: async (args: { postId: string; tags?: string[]; labels?: string[] }) => {
-      return zernioRequest("POST", `/v1/posts/${args.postId}/update-metadata`, { tags: args.tags, labels: args.labels });
+      return zernioRequest("POST", apiPath`/v1/posts/${args.postId}/update-metadata`, { tags: args.tags, labels: args.labels });
     },
   },
   {
@@ -486,7 +487,7 @@ export const postTools = [
       limit: z.number().optional().describe("Max log entries to return"),
     }),
     handler: async (args: { postId: string; limit?: number }) => {
-      return zernioRequest("GET", `/v1/posts/${args.postId}/logs`, undefined, { limit: args.limit });
+      return zernioRequest("GET", apiPath`/v1/posts/${args.postId}/logs`, undefined, { limit: args.limit });
     },
   },
   {

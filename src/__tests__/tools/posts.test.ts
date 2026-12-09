@@ -371,6 +371,14 @@ describe("postTools", () => {
     });
   });
 
+  describe("path ids", () => {
+    it("encodes an id holding ../ and ? into one segment", async () => {
+      const tool = postTools.find((t) => t.name === "zernio_get_post")!;
+      await tool.handler({ postId: "../accounts?x=1" });
+      expect(mockRequest).toHaveBeenCalledWith("GET", "/v1/posts/..%2Faccounts%3Fx%3D1");
+    });
+  });
+
   describe("zernio_unpublish_post", () => {
     const tool = postTools.find((t) => t.name === "zernio_unpublish_post")!;
     it("exists with description", () => { expect(tool).toBeDefined(); expect(tool.description).toBeTruthy(); });

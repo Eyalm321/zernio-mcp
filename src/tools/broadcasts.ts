@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { zernioRequest } from "../client.js";
+import { apiPath } from "../path.js";
 
 export const broadcastTools = [
   {
@@ -20,7 +21,7 @@ export const broadcastTools = [
       broadcastId: z.string().describe("The broadcast ID"),
     }),
     handler: async (args: { broadcastId: string }) => {
-      return zernioRequest("GET", `/v1/broadcasts/${args.broadcastId}`);
+      return zernioRequest("GET", apiPath`/v1/broadcasts/${args.broadcastId}`);
     },
   },
   {
@@ -51,7 +52,7 @@ export const broadcastTools = [
       scheduledAt: z.string().describe("ISO datetime string for when to send the broadcast"),
     }),
     handler: async (args: { broadcastId: string; scheduledAt: string }) => {
-      return zernioRequest("POST", `/v1/broadcasts/${args.broadcastId}/schedule`, {
+      return zernioRequest("POST", apiPath`/v1/broadcasts/${args.broadcastId}/schedule`, {
         scheduledAt: args.scheduledAt,
       });
     },
@@ -63,7 +64,7 @@ export const broadcastTools = [
       broadcastId: z.string().describe("The broadcast ID to send now"),
     }),
     handler: async (args: { broadcastId: string }) => {
-      return zernioRequest("POST", `/v1/broadcasts/${args.broadcastId}/send`);
+      return zernioRequest("POST", apiPath`/v1/broadcasts/${args.broadcastId}/send`);
     },
   },
   {
@@ -73,7 +74,7 @@ export const broadcastTools = [
       broadcastId: z.string().describe("The broadcast ID to cancel"),
     }),
     handler: async (args: { broadcastId: string }) => {
-      return zernioRequest("POST", `/v1/broadcasts/${args.broadcastId}/cancel`);
+      return zernioRequest("POST", apiPath`/v1/broadcasts/${args.broadcastId}/cancel`);
     },
   },
   {
@@ -84,7 +85,7 @@ export const broadcastTools = [
       limit: z.number().optional().describe("Max recipients to return"),
     }),
     handler: async (args: { broadcastId: string; limit?: number }) => {
-      return zernioRequest("GET", `/v1/broadcasts/${args.broadcastId}/recipients`, undefined, { limit: args.limit });
+      return zernioRequest("GET", apiPath`/v1/broadcasts/${args.broadcastId}/recipients`, undefined, { limit: args.limit });
     },
   },
 ];

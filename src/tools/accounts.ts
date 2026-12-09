@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { zernioRequest } from "../client.js";
+import { apiPath } from "../path.js";
 
 const timeOfDay = z.string().regex(/^(([01]\d|2[0-3]):[0-5]\d|24:00)$/, "HH:MM, 24-hour");
 const weekDay = z.enum(["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"]);
@@ -85,7 +86,7 @@ export const accountTools = [
       dateTo: z.string().optional().describe("End date (ISO format)"),
     }),
     handler: async (args: { accountId: string; dateFrom?: string; dateTo?: string }) => {
-      return zernioRequest("GET", `/v1/accounts/${args.accountId}/linkedin-mentions`, undefined, { dateFrom: args.dateFrom, dateTo: args.dateTo });
+      return zernioRequest("GET", apiPath`/v1/accounts/${args.accountId}/linkedin-mentions`, undefined, { dateFrom: args.dateFrom, dateTo: args.dateTo });
     },
   },
   {
@@ -95,7 +96,7 @@ export const accountTools = [
       accountId: z.string().describe("The Zernio Facebook account ID"),
     }),
     handler: async (args: { accountId: string }) => {
-      return zernioRequest("GET", `/v1/accounts/${args.accountId}/facebook-page`);
+      return zernioRequest("GET", apiPath`/v1/accounts/${args.accountId}/facebook-page`);
     },
   },
   {
@@ -105,7 +106,7 @@ export const accountTools = [
       accountId: z.string().describe("The Zernio LinkedIn account ID"),
     }),
     handler: async (args: { accountId: string }) => {
-      return zernioRequest("GET", `/v1/accounts/${args.accountId}/linkedin-organizations`);
+      return zernioRequest("GET", apiPath`/v1/accounts/${args.accountId}/linkedin-organizations`);
     },
   },
   {
@@ -116,7 +117,7 @@ export const accountTools = [
       subreddit: z.string().describe("The subreddit name (without r/)"),
     }),
     handler: async (args: { accountId: string; subreddit: string }) => {
-      return zernioRequest("GET", `/v1/accounts/${args.accountId}/reddit-flairs`, undefined, { subreddit: args.subreddit });
+      return zernioRequest("GET", apiPath`/v1/accounts/${args.accountId}/reddit-flairs`, undefined, { subreddit: args.subreddit });
     },
   },
   {
@@ -126,7 +127,7 @@ export const accountTools = [
       accountId: z.string().describe("The Zernio Google Business account ID"),
     }),
     handler: async (args: { accountId: string }) => {
-      return zernioRequest("GET", `/v1/accounts/${args.accountId}/gmb-locations`);
+      return zernioRequest("GET", apiPath`/v1/accounts/${args.accountId}/gmb-locations`);
     },
   },
   {
@@ -136,7 +137,7 @@ export const accountTools = [
       accountId: z.string().describe("The Zernio Pinterest account ID"),
     }),
     handler: async (args: { accountId: string }) => {
-      return zernioRequest("GET", `/v1/accounts/${args.accountId}/pinterest-boards`);
+      return zernioRequest("GET", apiPath`/v1/accounts/${args.accountId}/pinterest-boards`);
     },
   },
   {
@@ -146,7 +147,7 @@ export const accountTools = [
       accountId: z.string().describe("The Zernio YouTube account ID"),
     }),
     handler: async (args: { accountId: string }) => {
-      return zernioRequest("GET", `/v1/accounts/${args.accountId}/youtube-playlists`);
+      return zernioRequest("GET", apiPath`/v1/accounts/${args.accountId}/youtube-playlists`);
     },
   },
   {
@@ -156,7 +157,7 @@ export const accountTools = [
       accountId: z.string().describe("The Zernio TikTok account ID"),
     }),
     handler: async (args: { accountId: string }) => {
-      return zernioRequest("GET", `/v1/accounts/${args.accountId}/tiktok-creator-info`);
+      return zernioRequest("GET", apiPath`/v1/accounts/${args.accountId}/tiktok-creator-info`);
     },
   },
   {
@@ -166,7 +167,7 @@ export const accountTools = [
       accountId: z.string().describe("The Zernio Facebook account ID"),
     }),
     handler: async (args: { accountId: string }) => {
-      return zernioRequest("GET", `/v1/accounts/${args.accountId}/messenger-menu`);
+      return zernioRequest("GET", apiPath`/v1/accounts/${args.accountId}/messenger-menu`);
     },
   },
   {
@@ -180,7 +181,7 @@ export const accountTools = [
       })).describe("Menu items to show in the Messenger persistent menu"),
     }),
     handler: async (args: { accountId: string; menuItems: Array<{ title: string; payload: string }> }) => {
-      return zernioRequest("POST", `/v1/accounts/${args.accountId}/messenger-menu`, { menuItems: args.menuItems });
+      return zernioRequest("POST", apiPath`/v1/accounts/${args.accountId}/messenger-menu`, { menuItems: args.menuItems });
     },
   },
   {
@@ -190,7 +191,7 @@ export const accountTools = [
       accountId: z.string().describe("The Zernio Facebook account ID"),
     }),
     handler: async (args: { accountId: string }) => {
-      return zernioRequest("DELETE", `/v1/accounts/${args.accountId}/messenger-menu`);
+      return zernioRequest("DELETE", apiPath`/v1/accounts/${args.accountId}/messenger-menu`);
     },
   },
   {
@@ -200,7 +201,7 @@ export const accountTools = [
       accountId: z.string().describe("The Zernio Telegram account ID"),
     }),
     handler: async (args: { accountId: string }) => {
-      return zernioRequest("GET", `/v1/accounts/${args.accountId}/telegram-commands`);
+      return zernioRequest("GET", apiPath`/v1/accounts/${args.accountId}/telegram-commands`);
     },
   },
   {
@@ -214,7 +215,7 @@ export const accountTools = [
       })).describe("List of bot commands to register"),
     }),
     handler: async (args: { accountId: string; commands: Array<{ command: string; description: string }> }) => {
-      return zernioRequest("POST", `/v1/accounts/${args.accountId}/telegram-commands`, { commands: args.commands });
+      return zernioRequest("POST", apiPath`/v1/accounts/${args.accountId}/telegram-commands`, { commands: args.commands });
     },
   },
   {
@@ -224,7 +225,7 @@ export const accountTools = [
       accountId: z.string().describe("The Zernio Telegram account ID"),
     }),
     handler: async (args: { accountId: string }) => {
-      return zernioRequest("DELETE", `/v1/accounts/${args.accountId}/telegram-commands`);
+      return zernioRequest("DELETE", apiPath`/v1/accounts/${args.accountId}/telegram-commands`);
     },
   },
   {
@@ -234,7 +235,7 @@ export const accountTools = [
       accountId: z.string().describe("The Zernio Instagram account ID"),
     }),
     handler: async (args: { accountId: string }) => {
-      return zernioRequest("GET", `/v1/accounts/${args.accountId}/instagram-ice-breakers`);
+      return zernioRequest("GET", apiPath`/v1/accounts/${args.accountId}/instagram-ice-breakers`);
     },
   },
   {
@@ -248,7 +249,7 @@ export const accountTools = [
       })).describe("Ice breaker questions (max 4)"),
     }),
     handler: async (args: { accountId: string; iceBreakers: Array<{ question: string; payload: string }> }) => {
-      return zernioRequest("POST", `/v1/accounts/${args.accountId}/instagram-ice-breakers`, { iceBreakers: args.iceBreakers });
+      return zernioRequest("POST", apiPath`/v1/accounts/${args.accountId}/instagram-ice-breakers`, { iceBreakers: args.iceBreakers });
     },
   },
   {
@@ -258,7 +259,7 @@ export const accountTools = [
       accountId: z.string().describe("The Zernio Instagram account ID"),
     }),
     handler: async (args: { accountId: string }) => {
-      return zernioRequest("DELETE", `/v1/accounts/${args.accountId}/instagram-ice-breakers`);
+      return zernioRequest("DELETE", apiPath`/v1/accounts/${args.accountId}/instagram-ice-breakers`);
     },
   },
   {
@@ -270,7 +271,7 @@ export const accountTools = [
       displayName: z.string().optional().describe("Updated display name for the account"),
     }),
     handler: async (args: { accountId: string; username?: string; displayName?: string }) => {
-      return zernioRequest("PUT", `/v1/accounts/${args.accountId}`, { username: args.username, displayName: args.displayName });
+      return zernioRequest("PUT", apiPath`/v1/accounts/${args.accountId}`, { username: args.username, displayName: args.displayName });
     },
   },
   {
@@ -280,7 +281,7 @@ export const accountTools = [
       accountId: z.string().describe("The Zernio account ID to disconnect"),
     }),
     handler: async (args: { accountId: string }) => {
-      return zernioRequest("DELETE", `/v1/accounts/${args.accountId}`);
+      return zernioRequest("DELETE", apiPath`/v1/accounts/${args.accountId}`);
     },
   },
   {
@@ -290,7 +291,7 @@ export const accountTools = [
       accountId: z.string().describe("The Zernio account ID to check"),
     }),
     handler: async (args: { accountId: string }) => {
-      return zernioRequest("GET", `/v1/accounts/${args.accountId}/health`);
+      return zernioRequest("GET", apiPath`/v1/accounts/${args.accountId}/health`);
     },
   },
   {
@@ -300,7 +301,7 @@ export const accountTools = [
       accountId: z.string().describe("The Zernio Reddit account ID"),
     }),
     handler: async (args: { accountId: string }) => {
-      return zernioRequest("GET", `/v1/accounts/${args.accountId}/reddit-subreddits`);
+      return zernioRequest("GET", apiPath`/v1/accounts/${args.accountId}/reddit-subreddits`);
     },
   },
   {
@@ -311,7 +312,7 @@ export const accountTools = [
       organizationId: z.string().describe("The LinkedIn organization ID to switch to"),
     }),
     handler: async (args: { accountId: string; organizationId: string }) => {
-      return zernioRequest("PUT", `/v1/accounts/${args.accountId}/linkedin-organization`, { organizationId: args.organizationId });
+      return zernioRequest("PUT", apiPath`/v1/accounts/${args.accountId}/linkedin-organization`, { organizationId: args.organizationId });
     },
   },
   {
@@ -322,7 +323,7 @@ export const accountTools = [
       boardId: z.string().describe("The Pinterest board ID to set as default"),
     }),
     handler: async (args: { accountId: string; boardId: string }) => {
-      return zernioRequest("PUT", `/v1/accounts/${args.accountId}/pinterest-boards`, { boardId: args.boardId });
+      return zernioRequest("PUT", apiPath`/v1/accounts/${args.accountId}/pinterest-boards`, { boardId: args.boardId });
     },
   },
   {
@@ -333,7 +334,7 @@ export const accountTools = [
       playlistId: z.string().describe("The YouTube playlist ID to set as default"),
     }),
     handler: async (args: { accountId: string; playlistId: string }) => {
-      return zernioRequest("PUT", `/v1/accounts/${args.accountId}/youtube-playlists`, { playlistId: args.playlistId });
+      return zernioRequest("PUT", apiPath`/v1/accounts/${args.accountId}/youtube-playlists`, { playlistId: args.playlistId });
     },
   },
   {
@@ -344,7 +345,7 @@ export const accountTools = [
       subreddit: z.string().describe("The subreddit name to set as default (without r/)"),
     }),
     handler: async (args: { accountId: string; subreddit: string }) => {
-      return zernioRequest("PUT", `/v1/accounts/${args.accountId}/reddit-subreddits`, { subreddit: args.subreddit });
+      return zernioRequest("PUT", apiPath`/v1/accounts/${args.accountId}/reddit-subreddits`, { subreddit: args.subreddit });
     },
   },
   {
@@ -355,7 +356,7 @@ export const accountTools = [
       settings: z.string().describe("JSON string of Facebook Page settings to update"),
     }),
     handler: async (args: { accountId: string; settings: string }) => {
-      return zernioRequest("PUT", `/v1/accounts/${args.accountId}/facebook-page`, { settings: args.settings });
+      return zernioRequest("PUT", apiPath`/v1/accounts/${args.accountId}/facebook-page`, { settings: args.settings });
     },
   },
   {
@@ -368,7 +369,7 @@ export const accountTools = [
       pageToken: z.string().optional().describe("Pagination token for the next page of results"),
     }),
     handler: async (args: { accountId: string; locationId: string; pageSize?: string; pageToken?: string }) => {
-      return zernioRequest("GET", `/v1/accounts/${args.accountId}/gmb-reviews`, undefined, { locationId: args.locationId, pageSize: args.pageSize, pageToken: args.pageToken });
+      return zernioRequest("GET", apiPath`/v1/accounts/${args.accountId}/gmb-reviews`, undefined, { locationId: args.locationId, pageSize: args.pageSize, pageToken: args.pageToken });
     },
   },
   {
@@ -379,7 +380,7 @@ export const accountTools = [
       locationId: z.string().describe("The GMB location ID"),
     }),
     handler: async (args: { accountId: string; locationId: string }) => {
-      return zernioRequest("GET", `/v1/accounts/${args.accountId}/gmb-food-menus`, undefined, { locationId: args.locationId });
+      return zernioRequest("GET", apiPath`/v1/accounts/${args.accountId}/gmb-food-menus`, undefined, { locationId: args.locationId });
     },
   },
   {
@@ -391,7 +392,7 @@ export const accountTools = [
       menus: z.string().describe("JSON string of menu data to update"),
     }),
     handler: async (args: { accountId: string; locationId: string; menus: string }) => {
-      return zernioRequest("PUT", `/v1/accounts/${args.accountId}/gmb-food-menus`, { locationId: args.locationId, menus: args.menus });
+      return zernioRequest("PUT", apiPath`/v1/accounts/${args.accountId}/gmb-food-menus`, { locationId: args.locationId, menus: args.menus });
     },
   },
   {
@@ -406,7 +407,7 @@ export const accountTools = [
         .describe("Comma-separated fields to return, e.g. 'regularHours,specialHours'. Available: name, title, phoneNumbers, categories, storefrontAddress, websiteUri, regularHours, specialHours, serviceArea, serviceItems, profile, openInfo, metadata, moreHours."),
     }),
     handler: async (args: { accountId: string; locationId: string; readMask?: string }) => {
-      return zernioRequest("GET", `/v1/accounts/${args.accountId}/gmb-location-details`, undefined, { locationId: args.locationId, readMask: args.readMask });
+      return zernioRequest("GET", apiPath`/v1/accounts/${args.accountId}/gmb-location-details`, undefined, { locationId: args.locationId, readMask: args.readMask });
     },
   },
   {
@@ -465,7 +466,7 @@ export const accountTools = [
         throw new Error("Pass at least one field to update (title, description, websiteUri, phoneNumbers, regularHours, specialHours, storefrontAddress, categories).");
       }
       body.updateMask = updateMask ?? mask.join(",");
-      return zernioRequest("PUT", `/v1/accounts/${accountId}/gmb-location-details`, body, { locationId });
+      return zernioRequest("PUT", apiPath`/v1/accounts/${accountId}/gmb-location-details`, body, { locationId });
     },
   },
   {
@@ -478,7 +479,7 @@ export const accountTools = [
       pageToken: z.string().optional().describe("Pagination token for the next page of results"),
     }),
     handler: async (args: { accountId: string; locationId: string; pageSize?: string; pageToken?: string }) => {
-      return zernioRequest("GET", `/v1/accounts/${args.accountId}/gmb-media`, undefined, { locationId: args.locationId, pageSize: args.pageSize, pageToken: args.pageToken });
+      return zernioRequest("GET", apiPath`/v1/accounts/${args.accountId}/gmb-media`, undefined, { locationId: args.locationId, pageSize: args.pageSize, pageToken: args.pageToken });
     },
   },
   {
@@ -491,7 +492,7 @@ export const accountTools = [
       category: z.string().describe("Media category (e.g. 'COVER', 'PROFILE', 'ADDITIONAL', 'INTERIOR', 'EXTERIOR', 'FOOD_AND_DRINK')"),
     }),
     handler: async (args: { accountId: string; locationId: string; mediaUrl: string; category: string }) => {
-      return zernioRequest("POST", `/v1/accounts/${args.accountId}/gmb-media`, { locationId: args.locationId, mediaUrl: args.mediaUrl, category: args.category });
+      return zernioRequest("POST", apiPath`/v1/accounts/${args.accountId}/gmb-media`, { locationId: args.locationId, mediaUrl: args.mediaUrl, category: args.category });
     },
   },
   {
@@ -503,7 +504,7 @@ export const accountTools = [
       mediaId: z.string().describe("The media item ID to delete"),
     }),
     handler: async (args: { accountId: string; locationId: string; mediaId: string }) => {
-      return zernioRequest("DELETE", `/v1/accounts/${args.accountId}/gmb-media`, { locationId: args.locationId, mediaId: args.mediaId });
+      return zernioRequest("DELETE", apiPath`/v1/accounts/${args.accountId}/gmb-media`, { locationId: args.locationId, mediaId: args.mediaId });
     },
   },
   {
@@ -514,7 +515,7 @@ export const accountTools = [
       locationId: z.string().describe("The GMB location ID"),
     }),
     handler: async (args: { accountId: string; locationId: string }) => {
-      return zernioRequest("GET", `/v1/accounts/${args.accountId}/gmb-attributes`, undefined, { locationId: args.locationId });
+      return zernioRequest("GET", apiPath`/v1/accounts/${args.accountId}/gmb-attributes`, undefined, { locationId: args.locationId });
     },
   },
   {
@@ -526,7 +527,7 @@ export const accountTools = [
       attributes: z.string().describe("JSON string of attributes to update"),
     }),
     handler: async (args: { accountId: string; locationId: string; attributes: string }) => {
-      return zernioRequest("PUT", `/v1/accounts/${args.accountId}/gmb-attributes`, { locationId: args.locationId, attributes: args.attributes });
+      return zernioRequest("PUT", apiPath`/v1/accounts/${args.accountId}/gmb-attributes`, { locationId: args.locationId, attributes: args.attributes });
     },
   },
   {
@@ -537,7 +538,7 @@ export const accountTools = [
       locationId: z.string().describe("The GMB location ID"),
     }),
     handler: async (args: { accountId: string; locationId: string }) => {
-      return zernioRequest("GET", `/v1/accounts/${args.accountId}/gmb-place-actions`, undefined, { locationId: args.locationId });
+      return zernioRequest("GET", apiPath`/v1/accounts/${args.accountId}/gmb-place-actions`, undefined, { locationId: args.locationId });
     },
   },
   {
@@ -550,7 +551,7 @@ export const accountTools = [
       url: z.string().describe("The URL for the action link"),
     }),
     handler: async (args: { accountId: string; locationId: string; actionType: string; url: string }) => {
-      return zernioRequest("POST", `/v1/accounts/${args.accountId}/gmb-place-actions`, { locationId: args.locationId, actionType: args.actionType, url: args.url });
+      return zernioRequest("POST", apiPath`/v1/accounts/${args.accountId}/gmb-place-actions`, { locationId: args.locationId, actionType: args.actionType, url: args.url });
     },
   },
   {
@@ -562,7 +563,7 @@ export const accountTools = [
       actionId: z.string().describe("The place action ID to delete"),
     }),
     handler: async (args: { accountId: string; locationId: string; actionId: string }) => {
-      return zernioRequest("DELETE", `/v1/accounts/${args.accountId}/gmb-place-actions`, { locationId: args.locationId, actionId: args.actionId });
+      return zernioRequest("DELETE", apiPath`/v1/accounts/${args.accountId}/gmb-place-actions`, { locationId: args.locationId, actionId: args.actionId });
     },
   },
 ];

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { zernioRequest } from "../client.js";
+import { apiPath } from "../path.js";
 
 export const socialTools = [
   // Twitter / X actions
@@ -130,7 +131,7 @@ export const socialTools = [
       sequenceId: z.string().describe("The sequence ID"),
     }),
     handler: async (args: { sequenceId: string }) => {
-      return zernioRequest("GET", `/v1/sequences/${args.sequenceId}`);
+      return zernioRequest("GET", apiPath`/v1/sequences/${args.sequenceId}`);
     },
   },
   {
@@ -156,7 +157,7 @@ export const socialTools = [
       contactId: z.string().describe("The contact ID to enroll"),
     }),
     handler: async (args: { sequenceId: string; contactId: string }) => {
-      return zernioRequest("POST", `/v1/sequences/${args.sequenceId}/enroll`, { contactId: args.contactId });
+      return zernioRequest("POST", apiPath`/v1/sequences/${args.sequenceId}/enroll`, { contactId: args.contactId });
     },
   },
   {
@@ -167,7 +168,7 @@ export const socialTools = [
       contactId: z.string().describe("The contact ID to unenroll"),
     }),
     handler: async (args: { sequenceId: string; contactId: string }) => {
-      return zernioRequest("DELETE", `/v1/sequences/${args.sequenceId}/enroll/${args.contactId}`);
+      return zernioRequest("DELETE", apiPath`/v1/sequences/${args.sequenceId}/enroll/${args.contactId}`);
     },
   },
   // Webhooks
@@ -198,7 +199,7 @@ export const socialTools = [
       webhookId: z.string().describe("The webhook ID to delete"),
     }),
     handler: async (args: { webhookId: string }) => {
-      return zernioRequest("DELETE", `/v1/webhooks/${args.webhookId}`);
+      return zernioRequest("DELETE", apiPath`/v1/webhooks/${args.webhookId}`);
     },
   },
   // WhatsApp flows
@@ -219,7 +220,7 @@ export const socialTools = [
       flowId: z.string().describe("The WhatsApp flow ID"),
     }),
     handler: async (args: { flowId: string }) => {
-      return zernioRequest("GET", `/v1/whatsapp/flows/${args.flowId}`);
+      return zernioRequest("GET", apiPath`/v1/whatsapp/flows/${args.flowId}`);
     },
   },
   {
@@ -230,7 +231,7 @@ export const socialTools = [
       contactId: z.string().describe("The contact ID to trigger the flow for"),
     }),
     handler: async (args: { flowId: string; contactId: string }) => {
-      return zernioRequest("POST", `/v1/whatsapp/flows/${args.flowId}/trigger`, { contactId: args.contactId });
+      return zernioRequest("POST", apiPath`/v1/whatsapp/flows/${args.flowId}/trigger`, { contactId: args.contactId });
     },
   },
   // Tags
@@ -250,7 +251,7 @@ export const socialTools = [
       tag: z.string().describe("The tag to add"),
     }),
     handler: async (args: { contactId: string; tag: string }) => {
-      return zernioRequest("POST", `/v1/contacts/${args.contactId}/tags`, { tag: args.tag });
+      return zernioRequest("POST", apiPath`/v1/contacts/${args.contactId}/tags`, { tag: args.tag });
     },
   },
   {
@@ -261,7 +262,7 @@ export const socialTools = [
       tag: z.string().describe("The tag to remove"),
     }),
     handler: async (args: { contactId: string; tag: string }) => {
-      return zernioRequest("DELETE", `/v1/contacts/${args.contactId}/tags/${args.tag}`);
+      return zernioRequest("DELETE", apiPath`/v1/contacts/${args.contactId}/tags/${args.tag}`);
     },
   },
   // Twitter unlike
@@ -289,7 +290,7 @@ export const socialTools = [
       })).optional().describe("Updated sequence steps"),
     }),
     handler: async (args: { sequenceId: string; name?: string; steps?: Array<{ message: string; delayDays: number }> }) => {
-      return zernioRequest("PATCH", `/v1/sequences/${args.sequenceId}`, { name: args.name, steps: args.steps });
+      return zernioRequest("PATCH", apiPath`/v1/sequences/${args.sequenceId}`, { name: args.name, steps: args.steps });
     },
   },
   {
@@ -299,7 +300,7 @@ export const socialTools = [
       sequenceId: z.string().describe("The sequence ID to delete"),
     }),
     handler: async (args: { sequenceId: string }) => {
-      return zernioRequest("DELETE", `/v1/sequences/${args.sequenceId}`);
+      return zernioRequest("DELETE", apiPath`/v1/sequences/${args.sequenceId}`);
     },
   },
   {
@@ -309,7 +310,7 @@ export const socialTools = [
       sequenceId: z.string().describe("The sequence ID to activate"),
     }),
     handler: async (args: { sequenceId: string }) => {
-      return zernioRequest("POST", `/v1/sequences/${args.sequenceId}/activate`);
+      return zernioRequest("POST", apiPath`/v1/sequences/${args.sequenceId}/activate`);
     },
   },
   {
@@ -319,7 +320,7 @@ export const socialTools = [
       sequenceId: z.string().describe("The sequence ID to pause"),
     }),
     handler: async (args: { sequenceId: string }) => {
-      return zernioRequest("POST", `/v1/sequences/${args.sequenceId}/pause`);
+      return zernioRequest("POST", apiPath`/v1/sequences/${args.sequenceId}/pause`);
     },
   },
   {
@@ -331,7 +332,7 @@ export const socialTools = [
       offset: z.number().optional().describe("Number of enrollments to skip for pagination"),
     }),
     handler: async (args: { sequenceId: string; limit?: number; offset?: number }) => {
-      return zernioRequest("GET", `/v1/sequences/${args.sequenceId}/enrollments`, undefined, { limit: args.limit, offset: args.offset });
+      return zernioRequest("GET", apiPath`/v1/sequences/${args.sequenceId}/enrollments`, undefined, { limit: args.limit, offset: args.offset });
     },
   },
   // Webhook management

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { zernioRequest } from "../client.js";
+import { apiPath } from "../path.js";
 
 export const adsTools = [
   {
@@ -67,7 +68,7 @@ export const adsTools = [
       status: z.enum(["active", "paused"]).describe("New status for the campaign"),
     }),
     handler: async (args: { campaignId: string; status: "active" | "paused" }) => {
-      return zernioRequest("PUT", `/v1/ads/campaigns/${args.campaignId}/status`, { status: args.status });
+      return zernioRequest("PUT", apiPath`/v1/ads/campaigns/${args.campaignId}/status`, { status: args.status });
     },
   },
   {
@@ -89,7 +90,7 @@ export const adsTools = [
       adId: z.string().describe("The ad ID"),
     }),
     handler: async (args: { adId: string }) => {
-      return zernioRequest("GET", `/v1/ads/${args.adId}`);
+      return zernioRequest("GET", apiPath`/v1/ads/${args.adId}`);
     },
   },
   {
@@ -101,7 +102,7 @@ export const adsTools = [
       dateTo: z.string().optional().describe("End date (ISO format)"),
     }),
     handler: async (args: { adId: string; dateFrom?: string; dateTo?: string }) => {
-      return zernioRequest("GET", `/v1/ads/${args.adId}/analytics`, undefined, { dateFrom: args.dateFrom, dateTo: args.dateTo });
+      return zernioRequest("GET", apiPath`/v1/ads/${args.adId}/analytics`, undefined, { dateFrom: args.dateFrom, dateTo: args.dateTo });
     },
   },
   {
@@ -214,7 +215,7 @@ export const adsTools = [
       audienceId: z.string().describe("The audience ID"),
     }),
     handler: async (args: { audienceId: string }) => {
-      return zernioRequest("GET", `/v1/ads/audiences/${args.audienceId}`);
+      return zernioRequest("GET", apiPath`/v1/ads/audiences/${args.audienceId}`);
     },
   },
   {
@@ -224,7 +225,7 @@ export const adsTools = [
       audienceId: z.string().describe("The audience ID to delete"),
     }),
     handler: async (args: { audienceId: string }) => {
-      return zernioRequest("DELETE", `/v1/ads/audiences/${args.audienceId}`);
+      return zernioRequest("DELETE", apiPath`/v1/ads/audiences/${args.audienceId}`);
     },
   },
   {
@@ -235,7 +236,7 @@ export const adsTools = [
       users: z.array(z.any()).describe("Array of users to add to the audience"),
     }),
     handler: async (args: { audienceId: string; users: any[] }) => {
-      return zernioRequest("POST", `/v1/ads/audiences/${args.audienceId}/users`, { users: args.users });
+      return zernioRequest("POST", apiPath`/v1/ads/audiences/${args.audienceId}/users`, { users: args.users });
     },
   },
   {
@@ -248,7 +249,7 @@ export const adsTools = [
       name: z.string().optional().describe("New ad name"),
     }),
     handler: async (args: { adId: string; status?: string; budget?: number; name?: string }) => {
-      return zernioRequest("PUT", `/v1/ads/${args.adId}`, { status: args.status, budget: args.budget, name: args.name });
+      return zernioRequest("PUT", apiPath`/v1/ads/${args.adId}`, { status: args.status, budget: args.budget, name: args.name });
     },
   },
   {
@@ -258,7 +259,7 @@ export const adsTools = [
       adId: z.string().describe("The ad ID to delete"),
     }),
     handler: async (args: { adId: string }) => {
-      return zernioRequest("DELETE", `/v1/ads/${args.adId}`);
+      return zernioRequest("DELETE", apiPath`/v1/ads/${args.adId}`);
     },
   },
 ];

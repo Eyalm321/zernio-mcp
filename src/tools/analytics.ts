@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { zernioRequest } from "../client.js";
+import { apiPath } from "../path.js";
 
 export const analyticsTools = [
   {
@@ -223,7 +224,7 @@ export const analyticsTools = [
       dateTo: z.string().optional().describe("End date (ISO format)"),
     }),
     handler: async (args: { accountId: string; dateFrom?: string; dateTo?: string }) => {
-      return zernioRequest("GET", `/v1/accounts/${args.accountId}/linkedin-aggregate-analytics`, undefined, {
+      return zernioRequest("GET", apiPath`/v1/accounts/${args.accountId}/linkedin-aggregate-analytics`, undefined, {
         dateFrom: args.dateFrom,
         dateTo: args.dateTo,
       });
@@ -239,7 +240,7 @@ export const analyticsTools = [
       dateTo: z.string().optional().describe("End date (ISO format)"),
     }),
     handler: async (args: { accountId: string; dateFrom?: string; dateTo?: string }) => {
-      return zernioRequest("GET", `/v1/accounts/${args.accountId}/linkedin-post-analytics`, undefined, {
+      return zernioRequest("GET", apiPath`/v1/accounts/${args.accountId}/linkedin-post-analytics`, undefined, {
         dateFrom: args.dateFrom,
         dateTo: args.dateTo,
       });
@@ -254,7 +255,7 @@ export const analyticsTools = [
       postId: z.string().optional().describe("Specific post ID to get reactions for"),
     }),
     handler: async (args: { accountId: string; postId?: string }) => {
-      return zernioRequest("GET", `/v1/accounts/${args.accountId}/linkedin-post-reactions`, undefined, {
+      return zernioRequest("GET", apiPath`/v1/accounts/${args.accountId}/linkedin-post-reactions`, undefined, {
         postId: args.postId,
       });
     },

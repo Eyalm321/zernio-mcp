@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { zernioRequest } from "../client.js";
+import { apiPath } from "../path.js";
 
 export const profileTools = [
   {
@@ -50,7 +51,7 @@ export const profileTools = [
       accountIds: z.array(z.string()).optional().describe("Updated list of account IDs in this group"),
     }),
     handler: async (args: { groupId: string; name?: string; accountIds?: string[] }) => {
-      return zernioRequest("PUT", `/v1/account-groups/${args.groupId}`, { name: args.name, accountIds: args.accountIds });
+      return zernioRequest("PUT", apiPath`/v1/account-groups/${args.groupId}`, { name: args.name, accountIds: args.accountIds });
     },
   },
   {
@@ -60,7 +61,7 @@ export const profileTools = [
       groupId: z.string().describe("The account group ID to delete"),
     }),
     handler: async (args: { groupId: string }) => {
-      return zernioRequest("DELETE", `/v1/account-groups/${args.groupId}`);
+      return zernioRequest("DELETE", apiPath`/v1/account-groups/${args.groupId}`);
     },
   },
   {
@@ -89,7 +90,7 @@ export const profileTools = [
       userId: z.string().describe("The user ID to remove"),
     }),
     handler: async (args: { userId: string }) => {
-      return zernioRequest("DELETE", `/v1/users/${args.userId}`);
+      return zernioRequest("DELETE", apiPath`/v1/users/${args.userId}`);
     },
   },
   {
@@ -149,7 +150,7 @@ export const profileTools = [
       keyId: z.string().describe("The API key ID to revoke"),
     }),
     handler: async (args: { keyId: string }) => {
-      return zernioRequest("DELETE", `/v1/api-keys/${args.keyId}`);
+      return zernioRequest("DELETE", apiPath`/v1/api-keys/${args.keyId}`);
     },
   },
   {
@@ -159,7 +160,7 @@ export const profileTools = [
       profileId: z.string().describe("The Zernio profile ID"),
     }),
     handler: async (args: { profileId: string }) => {
-      return zernioRequest("GET", `/v1/profiles/${args.profileId}`);
+      return zernioRequest("GET", apiPath`/v1/profiles/${args.profileId}`);
     },
   },
   {
@@ -171,7 +172,7 @@ export const profileTools = [
       description: z.string().optional().describe("Updated profile description"),
     }),
     handler: async (args: { profileId: string; name?: string; description?: string }) => {
-      return zernioRequest("PUT", `/v1/profiles/${args.profileId}`, { name: args.name, description: args.description });
+      return zernioRequest("PUT", apiPath`/v1/profiles/${args.profileId}`, { name: args.name, description: args.description });
     },
   },
   {
@@ -181,7 +182,7 @@ export const profileTools = [
       profileId: z.string().describe("The Zernio profile ID to delete"),
     }),
     handler: async (args: { profileId: string }) => {
-      return zernioRequest("DELETE", `/v1/profiles/${args.profileId}`);
+      return zernioRequest("DELETE", apiPath`/v1/profiles/${args.profileId}`);
     },
   },
   {
@@ -191,7 +192,7 @@ export const profileTools = [
       userId: z.string().describe("The user ID"),
     }),
     handler: async (args: { userId: string }) => {
-      return zernioRequest("GET", `/v1/users/${args.userId}`);
+      return zernioRequest("GET", apiPath`/v1/users/${args.userId}`);
     },
   },
   {
