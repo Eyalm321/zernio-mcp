@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.7.0 (2026-12-09)
 
 ### Fixed
 - `zernio_edit_published_post` sends the `platform` the edit API requires (every call returned 400 without it), takes an optional `accountId` for posts published to several accounts on one platform, and makes `content` required. Its `mediaIds` input is gone: the API edits text only, on every platform. The description lists each platform's limits (#53).
@@ -10,6 +10,9 @@
 
 ### Maintenance
 - `npm run dev` builds with `tsc` and runs `dist/index.js` instead of `ts-node`, which needs the TypeScript JS API that TypeScript 7 no longer ships. `ts-node` leaves devDependencies. The published package is unchanged.
+- Builds with TypeScript 7.0.2 (#19).
+- The test toolchain's `vite` is pinned to 8.3.8 by an override (CVE-2026-140097; dev only, not in the published package) (#54).
+- CI and publish workflows pin `actions/checkout` and `actions/setup-node` to commit SHAs (#52).
 
 ## 2.6.0 (2026-11-26)
 
