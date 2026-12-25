@@ -314,7 +314,7 @@ export const adsTools = [
   },
   {
     name: "zernio_delete_ad",
-    description: "Delete an ad.",
+    description: "Delete an ad on its platform; Zernio keeps its history. On Meta, LinkedIn and X this also deletes the levels above it (ad set, campaign) that it leaves empty, if Zernio created them. OpenAI, Reddit and Amazon ads are archived instead, on OpenAI and Amazon for good.",
     inputSchema: z.object({
       adId: z.string().describe("The ad ID to delete"),
     }),

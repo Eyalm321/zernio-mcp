@@ -288,7 +288,7 @@ export const accountTools = [
   },
   {
     name: "zernio_disconnect_account",
-    description: "Disconnect and remove a social media account from Zernio.",
+    description: "Disconnect and remove a social media account from Zernio. It is kept for one hour (a WhatsApp Business app number up to 30 days): reconnecting the same account in that time restores it with its scheduled posts. After that it is deleted permanently and its scheduled posts are cancelled.",
     inputSchema: z.object({
       accountId: z.string().describe("The Zernio account ID to disconnect"),
     }),

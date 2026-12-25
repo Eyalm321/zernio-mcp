@@ -183,7 +183,7 @@ export const whatsappBusinessTools = [
   },
   {
     name: "zernio_publish_whatsapp_flow",
-    description: "Publish a WhatsApp Flow to make it live and available to users.",
+    description: "Publish a draft WhatsApp Flow to make it live and available to users. Irreversible: the flow and its JSON can no longer be changed, and a change needs a new flow.",
     inputSchema: z.object({
       flowId: z.string().describe("The WhatsApp Flow ID to publish"),
       accountId: z.string().describe("The WhatsApp Business account ID"),
@@ -434,7 +434,7 @@ export const whatsappBusinessTools = [
   },
   {
     name: "zernio_deprecate_whatsapp_flow",
-    description: "Deprecate a published WhatsApp Flow so it can no longer be used by new users.",
+    description: "Deprecate a published WhatsApp Flow. Irreversible: it can no longer be sent or opened; sessions already open may go on until they complete.",
     inputSchema: z.object({
       flowId: z.string().describe("The WhatsApp Flow ID to deprecate"),
       accountId: z.string().describe("The WhatsApp Business account ID"),

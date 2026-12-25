@@ -467,10 +467,10 @@ export const postTools = [
   },
   {
     name: "zernio_unpublish_post",
-    description: "Unpublish a previously published post, removing it from the platform.",
+    description: "Unpublish a published post: this deletes it on the platform, every item of a thread included, and on YouTube permanently. Zernio keeps its own record as cancelled. Not supported on Instagram, TikTok or Snapchat.",
     inputSchema: z.object({
       postId: z.string().describe("The post ID to unpublish"),
-      platform: z.string().describe("The platform to unpublish from (e.g. facebook, instagram, twitter, linkedin)"),
+      platform: z.string().describe("The platform to unpublish from (e.g. facebook, twitter, linkedin, youtube)"),
     }),
     handler: async (args: { postId: string; platform: string }) => {
       return zernioRequest("POST", apiPath`/v1/posts/${args.postId}/unpublish`, { platform: args.platform });

@@ -85,7 +85,7 @@ export const profileTools = [
   },
   {
     name: "zernio_remove_user",
-    description: "Remove a team member from the Zernio workspace.",
+    description: "Remove a team member from the Zernio workspace. What they added passes to the team owner. The API keys they used in the last 7 days pass to the owner and expire within 24 hours; their other keys in the team are revoked.",
     inputSchema: z.object({
       userId: z.string().describe("The user ID to remove"),
     }),

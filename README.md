@@ -73,7 +73,7 @@ Then configure Claude Desktop:
 | `zernio_get_account_health` | Check connection health for all accounts, or one |
 | `zernio_get_single_account_health` | Check connection health for a specific account |
 | `zernio_update_account` | Update account display name or username |
-| `zernio_disconnect_account` | Disconnect a social media account |
+| `zernio_disconnect_account` | Disconnect a social media account (deleted for good after a grace period) |
 | `zernio_get_linkedin_mentions` | Turn a LinkedIn URL into @mention markup for a post |
 | `zernio_get_linkedin_organizations` | List LinkedIn organization pages |
 | `zernio_switch_linkedin_organization` | Switch LinkedIn account type |
@@ -124,7 +124,7 @@ Then configure Claude Desktop:
 | `zernio_duplicate_post` | Duplicate a post as a new draft |
 | `zernio_retry_post` | Retry a failed post |
 | `zernio_edit_published_post` | Edit an already-published post |
-| `zernio_unpublish_post` | Remove a published post |
+| `zernio_unpublish_post` | Delete a published post on its platform |
 | `zernio_update_post_metadata` | Change a published YouTube video's details, or a Facebook video's cover |
 | `zernio_bulk_upload_posts` | Bulk create posts through the CSV upload (rows or a local CSV, with dry run) |
 | `zernio_list_post_queue` | List scheduled posts, soonest first |
@@ -179,7 +179,7 @@ Then configure Claude Desktop:
 | `zernio_get_ad_analytics` | Get ad performance metrics |
 | `zernio_create_ad` | Create a standalone ad with custom creative (spends money when `status` is `ACTIVE`) |
 | `zernio_update_ad` | Update ad (pause, budget, name) |
-| `zernio_delete_ad` | Cancel an ad |
+| `zernio_delete_ad` | Delete an ad, and the emptied ad set and campaign Zernio created for it |
 | `zernio_boost_post` | Boost a published post as a paid ad (spends money when `status` is `ACTIVE`) |
 | `zernio_sync_ads` | Sync ads from platform ad managers |
 | `zernio_list_audiences` | List the custom audiences of an ad account |
@@ -235,7 +235,7 @@ The comment actions (reply, private reply, like, hide, unhide, delete) all take 
 | `zernio_get_contact` | Get contact details |
 | `zernio_create_contact` | Create a contact |
 | `zernio_update_contact` | Update contact details |
-| `zernio_delete_contact` | Delete a contact |
+| `zernio_delete_contact` | Permanently delete a contact with all its channels |
 | `zernio_bulk_create_contacts` | Bulk create contacts |
 | `zernio_get_contact_channels` | Get contact's social channels |
 | `zernio_update_contact_field` | Update a custom field value |
@@ -346,7 +346,7 @@ The comment actions (reply, private reply, like, hide, unhide, delete) all take 
 | `zernio_connect_telegram_start` | Get an access code for connecting a Telegram channel or group |
 | `zernio_connect_telegram_verify` | Check whether the access code has been used |
 | `zernio_check_telegram_connection` | Check whether the access code has been used |
-| `zernio_connect_whatsapp` | Connect WhatsApp Business with Meta credentials |
+| `zernio_connect_whatsapp` | Connect WhatsApp Business with Meta credentials (moves its webhook delivery to Zernio) |
 | `zernio_list_facebook_pages_for_connect` | List Facebook pages during OAuth |
 | `zernio_select_facebook_page` | Select a Facebook page to connect |
 | `zernio_list_snapchat_profiles_for_connect` | List Snapchat profiles during OAuth |
@@ -393,8 +393,8 @@ The comment actions (reply, private reply, like, hide, unhide, delete) all take 
 | `zernio_get_whatsapp_flow` | Get flow details |
 | `zernio_update_whatsapp_flow` | Update a flow |
 | `zernio_delete_whatsapp_flow` | Delete a draft flow |
-| `zernio_publish_whatsapp_flow` | Publish a flow |
-| `zernio_deprecate_whatsapp_flow` | Deprecate a flow |
+| `zernio_publish_whatsapp_flow` | Publish a flow (irreversible) |
+| `zernio_deprecate_whatsapp_flow` | Deprecate a flow (irreversible) |
 | `zernio_upload_whatsapp_flow_json` | Upload flow JSON definition |
 | `zernio_get_whatsapp_flow_json` | Get flow JSON definition |
 | `zernio_send_whatsapp_flow_message` | Send a flow to a phone number |
@@ -438,7 +438,7 @@ The comment actions (reply, private reply, like, hide, unhide, delete) all take 
 | `zernio_list_users` | List workspace team members |
 | `zernio_get_user` | Get user details |
 | `zernio_invite_user` | Invite a team member |
-| `zernio_remove_user` | Remove a team member |
+| `zernio_remove_user` | Remove a team member and revoke their API keys |
 | `zernio_create_invite_token` | Create a single-use invite link |
 | `zernio_get_usage_stats` | Get workspace usage statistics |
 | `zernio_list_api_keys` | List API keys |

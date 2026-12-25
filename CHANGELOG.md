@@ -66,6 +66,7 @@
 - The WhatsApp template, phone number, group, flow and profile tools sent names the API does not read, or left out ones it requires; `zernio_upload_whatsapp_flow_json` called an endpoint the API does not have (#64).
 - The WhatsApp contact tools use `/v1/contacts`, the contacts of the documented API, so their IDs also work in the other contact tools. `zernio_delete_whatsapp_contact` therefore deletes the whole contact, with every channel it has (#64).
 - `zernio_get_account_health` with an `accountId` checks that account; the API ignored the ID and returned every account (#64).
+- Eight tools now say what the API warns about, such as data that is deleted for good or a step that cannot be undone: `zernio_disconnect_account`, `zernio_connect_whatsapp`, `zernio_publish_whatsapp_flow`, `zernio_deprecate_whatsapp_flow`, `zernio_unpublish_post`, `zernio_delete_contact`, `zernio_delete_ad` and `zernio_remove_user`. What they do has not changed (#64).
 
 ## 2.8.0 (2026-12-24)
 
