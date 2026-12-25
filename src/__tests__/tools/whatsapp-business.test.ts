@@ -90,7 +90,15 @@ describe("whatsappBusinessTools", () => {
 
   describe("zernio_purchase_whatsapp_phone_number", () => {
     const tool = whatsappBusinessTools.find((t) => t.name === "zernio_purchase_whatsapp_phone_number")!;
-    it("says that it spends money", () => { expect(tool.description).toContain("spends money"); });
+    it("says that it spends money, and where the prices are", () => {
+      expect(tool.description).toContain("spends money");
+      expect(tool.description).toContain("https://zernio.com/api/v1/phone-numbers/countries");
+    });
+    it("asks for the ID that keeps a retry from buying a second number", () => {
+      expect(tool.inputSchema.safeParse({ profileId: "p-1", country: "US", purchaseIntentId: "i-1" }).success).toBe(true);
+      expect(tool.inputSchema.safeParse({ profileId: "p-1", country: "US" }).success).toBe(false);
+      expect(tool.inputSchema.safeParse({ profileId: "p-1", country: "US", purchaseIntentId: "" }).success).toBe(false);
+    });
     it("calls zernioRequest correctly", async () => {
       const purchase = { profileId: "p-1", country: "US", phoneNumber: "+14155550100", purchaseIntentId: "i-1", allowMultiple: false };
       await tool.handler(purchase);

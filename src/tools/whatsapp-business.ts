@@ -116,15 +116,15 @@ export const whatsappBusinessTools = [
   {
     name: "zernio_purchase_whatsapp_phone_number",
     description:
-      "Buy a WhatsApp Business phone number. This spends money: with a payment method on file the number is bought at once and billed every month until it is released. A regulated country answers kyc_required instead.",
+      "Buy a WhatsApp Business phone number. This spends money: with a payment method on file the number is bought at once and billed every month until it is released. Prices per country (monthlyCents, no key needed): https://zernio.com/api/v1/phone-numbers/countries. A regulated country answers kyc_required instead.",
     inputSchema: z.object({
       profileId: z.string().describe("The profile ID the number belongs to"),
       country: z.string().length(2).describe("Two-letter country code (e.g. 'US', 'GB'). The price depends on it"),
       phoneNumber: z.string().optional().describe("One exact available number to buy, with country code. Left out, Zernio picks one"),
-      purchaseIntentId: z.string().optional().describe("Any unique value. Send the same one when you retry, so the retry cannot buy a second number"),
-      allowMultiple: z.boolean().optional().describe("Confirm a second purchase within 10 minutes, which the API refuses otherwise"),
+      purchaseIntentId: z.string().min(1).max(100).describe("A new unique value for each number you want to buy. Send the same one when you retry: the API then answers already_purchased instead of buying a second number"),
+      allowMultiple: z.boolean().optional().describe("Confirm a second purchase within 10 minutes, which the API refuses otherwise. Not for a retry"),
     }),
-    handler: async (args: { profileId: string; country: string; phoneNumber?: string; purchaseIntentId?: string; allowMultiple?: boolean }) => {
+    handler: async (args: { profileId: string; country: string; phoneNumber?: string; purchaseIntentId: string; allowMultiple?: boolean }) => {
       return zernioRequest("POST", "/v1/whatsapp/phone-numbers/purchase", {
         profileId: args.profileId,
         country: args.country,
