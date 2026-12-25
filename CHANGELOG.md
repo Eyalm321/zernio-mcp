@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+- `zernio_add_broadcast_recipients` puts recipients on a broadcast draft, by contact ID, phone number or the draft's segment. Without it no broadcast made here could be sent (#67).
+- `zernio_get_broadcast_recipients` takes `status` and `skip`.
+
 ### Removed
 - Seven tools whose endpoint the API does not have, so no call can work (#64):
   - `zernio_trigger_whatsapp_flow`: use `zernio_send_whatsapp_flow_message`.

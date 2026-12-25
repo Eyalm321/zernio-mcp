@@ -5,7 +5,7 @@
 [![GitHub Package](https://img.shields.io/github/v/release/Eyalm321/zernio-mcp?label=github%20package)](https://github.com/Eyalm321/zernio-mcp/packages)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-A [Model Context Protocol (MCP)](https://modelcontextprotocol.io) server that gives Claude full access to the [Zernio](https://zernio.com) social media management API — **269 tools** covering posts, analytics, inbox, ads, contacts, WhatsApp Business, and more across 14+ platforms.
+A [Model Context Protocol (MCP)](https://modelcontextprotocol.io) server that gives Claude full access to the [Zernio](https://zernio.com) social media management API — **270 tools** covering posts, analytics, inbox, ads, contacts, WhatsApp Business, and more across 14+ platforms.
 
 ## Quick Start
 
@@ -62,7 +62,7 @@ Then configure Claude Desktop:
 
 ---
 
-## Tools (269 total)
+## Tools (270 total)
 
 ### Accounts (42 tools)
 
@@ -239,13 +239,14 @@ The comment actions (reply, private reply, like, hide, unhide, delete) all take 
 | `zernio_create_custom_field` | Create a custom field |
 | `zernio_delete_custom_field` | Delete a custom field |
 
-### Broadcasts (7 tools)
+### Broadcasts (8 tools)
 
 | Tool | Description |
 |------|-------------|
 | `zernio_list_broadcasts` | List all broadcasts |
 | `zernio_get_broadcast` | Get broadcast details |
 | `zernio_create_broadcast` | Create a broadcast draft (text, no recipients yet) |
+| `zernio_add_broadcast_recipients` | Add recipients by contact, phone number or segment |
 | `zernio_schedule_broadcast` | Schedule a broadcast |
 | `zernio_send_broadcast` | Send a broadcast immediately |
 | `zernio_cancel_broadcast` | Cancel a scheduled broadcast |
@@ -508,7 +509,7 @@ src/
     ads.ts                  # 18 tools - campaigns, ads, audiences, targeting
     analytics.ts            # 18 tools - metrics, demographics, insights
     automations.ts          #  6 tools - comment-to-DM automations
-    broadcasts.ts           #  7 tools - mass messaging
+    broadcasts.ts           #  8 tools - mass messaging
     comments.ts             #  8 tools - comment management
     connect.ts              # 17 tools - OAuth and platform connections
     contacts.ts             # 11 tools - CRM contacts and custom fields
@@ -521,7 +522,7 @@ src/
     social.ts               # 32 tools - Twitter, sequences, webhooks, tags
     validation.ts           #  4 tools - content and media validation
     whatsapp-business.ts    # 43 tools - WhatsApp Business full suite
-  __tests__/                # 889 tests across 21 test files
+  __tests__/                # 898 tests across 21 test files
 ```
 
 ### Built With

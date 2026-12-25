@@ -14,8 +14,8 @@ describe("broadcastTools", () => {
     mockRequest.mockClear();
   });
 
-  it("exports 7 tools", () => {
-    expect(broadcastTools).toHaveLength(7);
+  it("exports 8 tools", () => {
+    expect(broadcastTools).toHaveLength(8);
   });
 
   it("has no duplicate tool names", () => {
@@ -160,6 +160,35 @@ describe("broadcastTools", () => {
         undefined,
         { limit: 100 }
       );
+    });
+
+    it("filters by delivery status and pages", async () => {
+      await tool.handler({ broadcastId: "bc-123", status: "failed", limit: 50, skip: 50 });
+      expect(mockRequest.mock.calls[0][3]).toEqual({ status: "failed", limit: 50, skip: 50 });
+      expect(tool.inputSchema.safeParse({ broadcastId: "bc-123", status: "failed" }).success).toBe(true);
+      expect(tool.inputSchema.safeParse({ broadcastId: "bc-123", status: "bounced" }).success).toBe(false);
+    });
+  });
+
+  describe("zernio_add_broadcast_recipients", () => {
+    const tool = broadcastTools.find((t) => t.name === "zernio_add_broadcast_recipients")!;
+
+    it.each([
+      { contactIds: ["6501a2b3c4d5e6f708192a3b"] },
+      { phones: ["+15551234567"] },
+      { useSegment: true },
+    ])("sends %o alone", async (recipients) => {
+      await tool.handler({ broadcastId: "bc-123", ...recipients });
+      expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/broadcasts/bc-123/recipients", recipients);
+    });
+
+    it.each([{}, { contactIds: [] }, { phones: [] }, { useSegment: false }])("refuses %o, which adds no one", async (recipients) => {
+      await expect(tool.handler({ broadcastId: "bc-123", ...recipients })).rejects.toThrow("Give contactIds, phones or useSegment");
+      expect(mockRequest).not.toHaveBeenCalled();
+    });
+
+    it("says that phones create contacts", () => {
+      expect(tool.inputSchema.shape.phones.description).toContain("creates a contact");
     });
   });
 });

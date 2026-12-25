@@ -3,6 +3,7 @@ import { zernioRequest } from "../client.js";
 import { apiPath } from "../path.js";
 
 const BROADCAST_STATUSES = ["draft", "scheduled", "sending", "completed", "failed", "cancelled"] as const;
+const RECIPIENT_STATUSES = ["pending", "sent", "delivered", "read", "failed"] as const;
 
 // The API also takes whatsapp here, but only with a message template, which this tool does not offer.
 const TEXT_PLATFORMS = ["instagram", "facebook", "telegram", "twitter", "bluesky", "reddit", "sms", "slack", "imessage", "line"] as const;
@@ -47,7 +48,7 @@ export const broadcastTools = [
   {
     name: "zernio_create_broadcast",
     description:
-      "Create a broadcast as a draft: a text message to many contacts. It has no recipients yet, and the API refuses to send it without them; no tool here adds them so far. tags and isSubscribed set the segment they can be filled from. WhatsApp needs a message template and is not offered here.",
+      "Create a broadcast as a draft: a text message to many contacts. It has no recipients yet, and the API refuses to send it without them: add them with zernio_add_broadcast_recipients. tags and isSubscribed set the segment they can be filled from. WhatsApp needs a message template and is not offered here.",
     inputSchema: z.object({
       profileId: z.string().describe("The profile the account belongs to"),
       accountId: z.string().describe("The connected account to send from"),
@@ -74,6 +75,27 @@ export const broadcastTools = [
         name: args.name,
         message: { text: args.message },
         segmentFilters: segment ? { tags: args.tags, isSubscribed: args.isSubscribed } : undefined,
+      });
+    },
+  },
+  {
+    name: "zernio_add_broadcast_recipients",
+    description:
+      "Add recipients to a broadcast. Give contactIds, phones, useSegment, or more than one of them. Nothing is sent until the broadcast is sent or scheduled. Returns how many were added and how many were skipped (duplicates, or contacts without the channel). Check the list with zernio_get_broadcast_recipients before sending.",
+    inputSchema: z.object({
+      broadcastId: z.string().describe("The broadcast ID"),
+      contactIds: z.array(z.string()).min(1).optional().describe("Zernio contact IDs, from zernio_list_contacts. The API refuses a platform's own ID, such as a WhatsApp wa_id"),
+      phones: z.array(z.string()).min(1).optional().describe("Phone numbers. The API creates a contact for each one that has none"),
+      useSegment: z.boolean().optional().describe("true: add the contacts that match the segment set when the broadcast was created"),
+    }),
+    handler: async (args: { broadcastId: string; contactIds?: string[]; phones?: string[]; useSegment?: boolean }) => {
+      if (!args.contactIds?.length && !args.phones?.length && !args.useSegment) {
+        throw new Error("Give contactIds, phones or useSegment: true.");
+      }
+      return zernioRequest("POST", apiPath`/v1/broadcasts/${args.broadcastId}/recipients`, {
+        contactIds: args.contactIds,
+        phones: args.phones,
+        useSegment: args.useSegment,
       });
     },
   },
@@ -112,13 +134,24 @@ export const broadcastTools = [
   },
   {
     name: "zernio_get_broadcast_recipients",
-    description: "Get the list of recipients for a specific broadcast.",
+    description: "Get the recipients of a broadcast, each with its delivery status.",
     inputSchema: z.object({
       broadcastId: z.string().describe("The broadcast ID"),
+      status: z.enum(RECIPIENT_STATUSES).optional().describe("Only recipients with this delivery status"),
       limit: z.number().optional().describe("Max recipients to return"),
+      skip: z.number().int().min(0).optional().describe("Recipients to skip, for the next page"),
     }),
-    handler: async (args: { broadcastId: string; limit?: number }) => {
-      return zernioRequest("GET", apiPath`/v1/broadcasts/${args.broadcastId}/recipients`, undefined, { limit: args.limit });
+    handler: async (args: {
+      broadcastId: string;
+      status?: (typeof RECIPIENT_STATUSES)[number];
+      limit?: number;
+      skip?: number;
+    }) => {
+      return zernioRequest("GET", apiPath`/v1/broadcasts/${args.broadcastId}/recipients`, undefined, {
+        status: args.status,
+        limit: args.limit,
+        skip: args.skip,
+      });
     },
   },
 ];
