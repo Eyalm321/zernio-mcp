@@ -82,7 +82,7 @@ export const connectTools = [
   },
   {
     name: "zernio_connect_whatsapp",
-    description: "Connect a WhatsApp Business account by providing Meta Business credentials.",
+    description: "Connect a WhatsApp Business account by providing Meta Business credentials. This moves the account's webhook delivery to Zernio: its events stop reaching any callback URL set before, at once. Do not unsubscribe your Meta app from the account afterwards: that cuts off Zernio too, until you connect again.",
     inputSchema: z.object({
       profileId: z.string().describe("The Zernio profile ID to attach WhatsApp to"),
       accessToken: z.string().describe("Permanent System User access token from Meta Business Suite"),

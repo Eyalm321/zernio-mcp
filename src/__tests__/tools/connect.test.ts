@@ -244,6 +244,23 @@ describe("connectTools", () => {
     });
   });
 
+  describe("the connect token", () => {
+    it.each([
+      ["zernio_select_facebook_page", { pageId: "page-1", tempToken: "temp-1", userProfile }],
+      ["zernio_list_google_business_locations_for_connect", { pendingDataToken: "pend-1" }],
+      ["zernio_select_pinterest_board", { boardId: "board-1", tempToken: "temp-1" }],
+    ])("%s sends it in the header", async (name, args) => {
+      await find(name).handler({ profileId: "prof-1", ...args, connectToken: "conn-1" });
+      expect(mockRequest.mock.lastCall![4]).toEqual(withConnectToken);
+    });
+
+    it.each(["zernio_list_snapchat_profiles_for_connect", "zernio_list_pinterest_boards_for_connect"])("%s requires it", (name) => {
+      const input = { profileId: "prof-1", tempToken: "temp-1" };
+      expect(find(name).inputSchema.safeParse({ ...input, connectToken: "conn-1" }).success).toBe(true);
+      expect(find(name).inputSchema.safeParse(input).success).toBe(false);
+    });
+  });
+
   describe("Pinterest boards", () => {
     it("lists with both tokens", async () => {
       await find("zernio_list_pinterest_boards_for_connect").handler({ profileId: "prof-1", tempToken: "temp-1", connectToken: "conn-1" });

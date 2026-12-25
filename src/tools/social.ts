@@ -288,9 +288,9 @@ export const socialTools = [
     name: "zernio_list_whatsapp_flows",
     description: "List all WhatsApp flows for automating WhatsApp Business conversations.",
     inputSchema: z.object({
-      accountId: z.string().optional().describe("Filter by WhatsApp account ID"),
+      accountId: z.string().describe("The WhatsApp Business account ID"),
     }),
-    handler: async (args: { accountId?: string }) => {
+    handler: async (args: { accountId: string }) => {
       return zernioRequest("GET", "/v1/whatsapp/flows", undefined, { accountId: args.accountId });
     },
   },
@@ -299,9 +299,10 @@ export const socialTools = [
     description: "Get details for a specific WhatsApp flow.",
     inputSchema: z.object({
       flowId: z.string().describe("The WhatsApp flow ID"),
+      accountId: z.string().describe("The WhatsApp Business account ID"),
     }),
-    handler: async (args: { flowId: string }) => {
-      return zernioRequest("GET", apiPath`/v1/whatsapp/flows/${args.flowId}`);
+    handler: async (args: { flowId: string; accountId: string }) => {
+      return zernioRequest("GET", apiPath`/v1/whatsapp/flows/${args.flowId}`, undefined, { accountId: args.accountId });
     },
   },
   {

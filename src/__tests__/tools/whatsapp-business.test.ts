@@ -36,14 +36,12 @@ describe("whatsappBusinessTools", () => {
     const tool = whatsappBusinessTools.find((t) => t.name === "zernio_update_whatsapp_business_profile")!;
     it("exists with description", () => { expect(tool).toBeDefined(); expect(tool.description).toBeTruthy(); });
     it("calls zernioRequest correctly", async () => {
-      await tool.handler({
-        accountId: "wa-1", displayName: "Biz", description: "A business",
-        website: "https://biz.com", category: "Tech", email: "hi@biz.com", address: "123 Main St",
-      });
-      expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/whatsapp/business-profile", {
-        accountId: "wa-1", displayName: "Biz", description: "A business",
-        website: "https://biz.com", category: "Tech", email: "hi@biz.com", address: "123 Main St",
-      });
+      const profile = {
+        accountId: "wa-1", about: "Short", description: "A business", websites: ["https://biz.com"],
+        vertical: "RETAIL", email: "hi@biz.com", address: "123 Main St",
+      };
+      await tool.handler(profile);
+      expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/whatsapp/business-profile", profile);
     });
   });
 
@@ -59,14 +57,24 @@ describe("whatsappBusinessTools", () => {
   describe("zernio_create_whatsapp_template", () => {
     const tool = whatsappBusinessTools.find((t) => t.name === "zernio_create_whatsapp_template")!;
     it("exists with description", () => { expect(tool).toBeDefined(); expect(tool.description).toBeTruthy(); });
-    it("calls zernioRequest correctly", async () => {
+    it("sends the texts as components, with the sample values", async () => {
       await tool.handler({
-        accountId: "wa-1", name: "welcome", category: "MARKETING", language: "en",
-        body: "Hello {{1}}!", header: "Welcome", footer: "Reply STOP",
+        accountId: "wa-1", name: "welcome", category: "MARKETING", language: "en_US",
+        header: "For {{1}}", headerExample: "Ana", body: "Hello {{1}}, code {{2}} is yours.", bodyExamples: ["Ana", "A1"], footer: "Reply STOP",
       });
       expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/whatsapp/templates", {
-        accountId: "wa-1", name: "welcome", category: "MARKETING", language: "en",
-        body: "Hello {{1}}!", header: "Welcome", footer: "Reply STOP",
+        accountId: "wa-1", name: "welcome", category: "MARKETING", language: "en_US",
+        components: [
+          { type: "header", format: "text", text: "For {{1}}", example: { header_text: ["Ana"] } },
+          { type: "body", text: "Hello {{1}}, code {{2}} is yours.", example: { body_text: [["Ana", "A1"]] } },
+          { type: "footer", text: "Reply STOP" },
+        ],
+      });
+    });
+    it("sends a body alone without empty parts", async () => {
+      await tool.handler({ accountId: "wa-1", name: "hi", category: "UTILITY", language: "es", body: "Hola" });
+      expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/whatsapp/templates", {
+        accountId: "wa-1", name: "hi", category: "UTILITY", language: "es", components: [{ type: "body", text: "Hola" }],
       });
     });
   });
@@ -75,30 +83,36 @@ describe("whatsappBusinessTools", () => {
     const tool = whatsappBusinessTools.find((t) => t.name === "zernio_list_whatsapp_phone_numbers")!;
     it("exists with description", () => { expect(tool).toBeDefined(); expect(tool.description).toBeTruthy(); });
     it("calls zernioRequest correctly", async () => {
-      await tool.handler({ accountId: "wa-1" });
-      expect(mockRequest).toHaveBeenCalledWith("GET", "/v1/whatsapp/phone-numbers", undefined, { accountId: "wa-1" });
+      await tool.handler({ profileId: "p-1", status: "active" });
+      expect(mockRequest).toHaveBeenCalledWith("GET", "/v1/whatsapp/phone-numbers", undefined, { profileId: "p-1", status: "active" });
     });
   });
 
   describe("zernio_purchase_whatsapp_phone_number", () => {
     const tool = whatsappBusinessTools.find((t) => t.name === "zernio_purchase_whatsapp_phone_number")!;
-    it("exists with description", () => { expect(tool).toBeDefined(); expect(tool.description).toBeTruthy(); });
+    it("says that it spends money", () => { expect(tool.description).toContain("spends money"); });
     it("calls zernioRequest correctly", async () => {
-      await tool.handler({ accountId: "wa-1", countryCode: "US", areaCode: "415" });
-      expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/whatsapp/phone-numbers/purchase", {
-        accountId: "wa-1", countryCode: "US", areaCode: "415",
-      });
+      const purchase = { profileId: "p-1", country: "US", phoneNumber: "+14155550100", purchaseIntentId: "i-1", allowMultiple: false };
+      await tool.handler(purchase);
+      expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/whatsapp/phone-numbers/purchase", purchase);
     });
   });
 
   describe("zernio_request_whatsapp_verification_code", () => {
     const tool = whatsappBusinessTools.find((t) => t.name === "zernio_request_whatsapp_verification_code")!;
     it("exists with description", () => { expect(tool).toBeDefined(); expect(tool.description).toBeTruthy(); });
-    it("calls zernioRequest correctly", async () => {
-      await tool.handler({ accountId: "wa-1", phoneNumberId: "pn-1", method: "sms" as const });
-      expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/whatsapp/phone-numbers/pn-1/request-code", {
-        accountId: "wa-1", method: "sms",
-      });
+    it("asks for a number bought through Zernio by its ID", async () => {
+      await tool.handler({ phoneNumberId: "pn-1", method: "sms" as const });
+      expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/phone-numbers/pn-1/whatsapp/request-code", { method: "SMS" });
+    });
+    it("asks for an own number by its account", async () => {
+      await tool.handler({ accountId: "wa-1" });
+      expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/accounts/wa-1/whatsapp/request-code", { method: undefined });
+    });
+    it("refuses both or neither", async () => {
+      await expect(tool.handler({ phoneNumberId: "pn-1", accountId: "wa-1" })).rejects.toThrow("either phoneNumberId");
+      await expect(tool.handler({ method: "sms" as const })).rejects.toThrow("either phoneNumberId");
+      expect(mockRequest).not.toHaveBeenCalled();
     });
   });
 
@@ -106,10 +120,8 @@ describe("whatsappBusinessTools", () => {
     const tool = whatsappBusinessTools.find((t) => t.name === "zernio_verify_whatsapp_phone_number")!;
     it("exists with description", () => { expect(tool).toBeDefined(); expect(tool.description).toBeTruthy(); });
     it("calls zernioRequest correctly", async () => {
-      await tool.handler({ accountId: "wa-1", phoneNumberId: "pn-1", code: "123456" });
-      expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/whatsapp/phone-numbers/pn-1/verify", {
-        accountId: "wa-1", code: "123456",
-      });
+      await tool.handler({ accountId: "wa-1", code: "123456" });
+      expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/accounts/wa-1/whatsapp/verify-code", { code: "123456" });
     });
   });
 
@@ -138,8 +150,8 @@ describe("whatsappBusinessTools", () => {
     it("exists with description", () => { expect(tool).toBeDefined(); expect(tool.description).toBeTruthy(); });
     it("calls zernioRequest correctly", async () => {
       await tool.handler({ flowId: "flow-1", accountId: "wa-1", flowJson: '{"screens":[]}' });
-      expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/whatsapp/flows/flow-1/upload", {
-        accountId: "wa-1", flowJson: '{"screens":[]}',
+      expect(mockRequest).toHaveBeenCalledWith("PUT", "/v1/whatsapp/flows/flow-1/json", {
+        accountId: "wa-1", flow_json: '{"screens":[]}',
       });
     });
   });
@@ -157,10 +169,9 @@ describe("whatsappBusinessTools", () => {
     const tool = whatsappBusinessTools.find((t) => t.name === "zernio_create_whatsapp_group")!;
     it("exists with description", () => { expect(tool).toBeDefined(); expect(tool.description).toBeTruthy(); });
     it("calls zernioRequest correctly", async () => {
-      await tool.handler({ accountId: "wa-1", name: "Team Chat", participants: ["+123", "+456"] });
-      expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/whatsapp/wa-groups", {
-        accountId: "wa-1", name: "Team Chat", participants: ["+123", "+456"],
-      });
+      const group = { accountId: "wa-1", subject: "Team Chat", description: "Us", joinApprovalMode: "approval_required" };
+      await tool.handler(group);
+      expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/whatsapp/wa-groups", group);
     });
   });
 
@@ -168,10 +179,8 @@ describe("whatsappBusinessTools", () => {
     const tool = whatsappBusinessTools.find((t) => t.name === "zernio_add_whatsapp_group_participants")!;
     it("exists with description", () => { expect(tool).toBeDefined(); expect(tool.description).toBeTruthy(); });
     it("calls zernioRequest correctly", async () => {
-      await tool.handler({ groupId: "grp-1", accountId: "wa-1", participants: ["+789"] });
-      expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/whatsapp/wa-groups/grp-1/participants", {
-        accountId: "wa-1", participants: ["+789"],
-      });
+      await tool.handler({ groupId: "grp-1", accountId: "wa-1", phoneNumbers: ["+789"] });
+      expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/whatsapp/wa-groups/grp-1/participants", { phoneNumbers: ["+789"] }, { accountId: "wa-1" });
     });
   });
 
@@ -179,10 +188,8 @@ describe("whatsappBusinessTools", () => {
     const tool = whatsappBusinessTools.find((t) => t.name === "zernio_remove_whatsapp_group_participants")!;
     it("exists with description", () => { expect(tool).toBeDefined(); expect(tool.description).toBeTruthy(); });
     it("calls zernioRequest correctly", async () => {
-      await tool.handler({ groupId: "grp-1", accountId: "wa-1", participants: ["+789"] });
-      expect(mockRequest).toHaveBeenCalledWith("DELETE", "/v1/whatsapp/wa-groups/grp-1/participants", {
-        accountId: "wa-1", participants: ["+789"],
-      });
+      await tool.handler({ groupId: "grp-1", accountId: "wa-1", phoneNumbers: ["+789"] });
+      expect(mockRequest).toHaveBeenCalledWith("DELETE", "/v1/whatsapp/wa-groups/grp-1/participants", { phoneNumbers: ["+789"] }, { accountId: "wa-1" });
     });
   });
 
@@ -191,7 +198,7 @@ describe("whatsappBusinessTools", () => {
     it("exists with description", () => { expect(tool).toBeDefined(); expect(tool.description).toBeTruthy(); });
     it("calls zernioRequest correctly", async () => {
       await tool.handler({ groupId: "grp-1", accountId: "wa-1" });
-      expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/whatsapp/wa-groups/grp-1/invite-link", { accountId: "wa-1" });
+      expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/whatsapp/wa-groups/grp-1/invite-link", undefined, { accountId: "wa-1" });
     });
   });
 
@@ -208,10 +215,8 @@ describe("whatsappBusinessTools", () => {
     const tool = whatsappBusinessTools.find((t) => t.name === "zernio_approve_whatsapp_group_join_requests")!;
     it("exists with description", () => { expect(tool).toBeDefined(); expect(tool.description).toBeTruthy(); });
     it("calls zernioRequest correctly", async () => {
-      await tool.handler({ groupId: "grp-1", accountId: "wa-1", requestIds: ["req-1", "req-2"] });
-      expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/whatsapp/wa-groups/grp-1/join-requests", {
-        accountId: "wa-1", requestIds: ["req-1", "req-2"],
-      });
+      await tool.handler({ groupId: "grp-1", accountId: "wa-1", phoneNumbers: ["+1", "+2"] });
+      expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/whatsapp/wa-groups/grp-1/join-requests", { phoneNumbers: ["+1", "+2"] }, { accountId: "wa-1" });
     });
   });
 
@@ -219,8 +224,8 @@ describe("whatsappBusinessTools", () => {
     const tool = whatsappBusinessTools.find((t) => t.name === "zernio_get_whatsapp_template")!;
     it("exists with description", () => { expect(tool).toBeDefined(); expect(tool.description).toBeTruthy(); });
     it("calls zernioRequest correctly", async () => {
-      await tool.handler({ templateName: "welcome", accountId: "wa-1" });
-      expect(mockRequest).toHaveBeenCalledWith("GET", "/v1/whatsapp/templates/welcome", undefined, { accountId: "wa-1" });
+      await tool.handler({ templateName: "welcome", accountId: "wa-1", language: "es" });
+      expect(mockRequest).toHaveBeenCalledWith("GET", "/v1/whatsapp/templates/welcome", undefined, { accountId: "wa-1", language: "es" });
     });
   });
 
@@ -228,10 +233,14 @@ describe("whatsappBusinessTools", () => {
     const tool = whatsappBusinessTools.find((t) => t.name === "zernio_update_whatsapp_template")!;
     it("exists with description", () => { expect(tool).toBeDefined(); expect(tool.description).toBeTruthy(); });
     it("calls zernioRequest correctly", async () => {
-      await tool.handler({ templateName: "welcome", accountId: "wa-1", body: "Hi {{1}}!", header: "Hey", footer: "Bye" });
+      await tool.handler({ templateName: "welcome", accountId: "wa-1", language: "es", body: "Hi there!", header: "Hey", footer: "Bye" });
       expect(mockRequest).toHaveBeenCalledWith("PATCH", "/v1/whatsapp/templates/welcome", {
-        accountId: "wa-1", body: "Hi {{1}}!", header: "Hey", footer: "Bye",
+        accountId: "wa-1", language: "es",
+        components: [{ type: "header", format: "text", text: "Hey" }, { type: "body", text: "Hi there!" }, { type: "footer", text: "Bye" }],
       });
+    });
+    it("requires the body, because the new content replaces the whole template", () => {
+      expect(tool.inputSchema.safeParse({ templateName: "welcome", accountId: "wa-1", footer: "Bye" }).success).toBe(false);
     });
   });
 
@@ -239,8 +248,12 @@ describe("whatsappBusinessTools", () => {
     const tool = whatsappBusinessTools.find((t) => t.name === "zernio_delete_whatsapp_template")!;
     it("exists with description", () => { expect(tool).toBeDefined(); expect(tool.description).toBeTruthy(); });
     it("calls zernioRequest correctly", async () => {
-      await tool.handler({ templateName: "welcome", accountId: "wa-1" });
-      expect(mockRequest).toHaveBeenCalledWith("DELETE", "/v1/whatsapp/templates/welcome", { accountId: "wa-1" });
+      await tool.handler({ templateName: "welcome", accountId: "wa-1", language: "es" });
+      expect(mockRequest).toHaveBeenCalledWith("DELETE", "/v1/whatsapp/templates/welcome", undefined, { accountId: "wa-1", language: "es" });
+    });
+    it("refuses an empty language, which would delete every language", async () => {
+      await expect(tool.handler({ templateName: "welcome", accountId: "wa-1", language: "" })).rejects.toThrow("language is required");
+      expect(mockRequest).not.toHaveBeenCalled();
     });
   });
 
@@ -248,8 +261,8 @@ describe("whatsappBusinessTools", () => {
     const tool = whatsappBusinessTools.find((t) => t.name === "zernio_get_whatsapp_phone_number")!;
     it("exists with description", () => { expect(tool).toBeDefined(); expect(tool.description).toBeTruthy(); });
     it("calls zernioRequest correctly", async () => {
-      await tool.handler({ phoneNumberId: "pn-1", accountId: "wa-1" });
-      expect(mockRequest).toHaveBeenCalledWith("GET", "/v1/whatsapp/phone-numbers/pn-1", undefined, { accountId: "wa-1" });
+      await tool.handler({ phoneNumberId: "pn-1" });
+      expect(mockRequest).toHaveBeenCalledWith("GET", "/v1/whatsapp/phone-numbers/pn-1");
     });
   });
 
@@ -257,8 +270,8 @@ describe("whatsappBusinessTools", () => {
     const tool = whatsappBusinessTools.find((t) => t.name === "zernio_release_whatsapp_phone_number")!;
     it("exists with description", () => { expect(tool).toBeDefined(); expect(tool.description).toBeTruthy(); });
     it("calls zernioRequest correctly", async () => {
-      await tool.handler({ phoneNumberId: "pn-1", accountId: "wa-1" });
-      expect(mockRequest).toHaveBeenCalledWith("DELETE", "/v1/whatsapp/phone-numbers/pn-1", { accountId: "wa-1" });
+      await tool.handler({ phoneNumberId: "pn-1" });
+      expect(mockRequest).toHaveBeenCalledWith("DELETE", "/v1/whatsapp/phone-numbers/pn-1");
     });
   });
 
@@ -288,7 +301,7 @@ describe("whatsappBusinessTools", () => {
     it("calls zernioRequest correctly", async () => {
       await tool.handler({ accountId: "wa-1", photoUrl: "https://example.com/photo.jpg" });
       expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/whatsapp/business-profile/photo", {
-        accountId: "wa-1", photoUrl: "https://example.com/photo.jpg",
+        accountId: "wa-1", url: "https://example.com/photo.jpg",
       });
     });
   });
@@ -309,7 +322,7 @@ describe("whatsappBusinessTools", () => {
     it("exists with description", () => { expect(tool).toBeDefined(); expect(tool.description).toBeTruthy(); });
     it("calls zernioRequest correctly", async () => {
       await tool.handler({ flowId: "flow-1", accountId: "wa-1" });
-      expect(mockRequest).toHaveBeenCalledWith("DELETE", "/v1/whatsapp/flows/flow-1", { accountId: "wa-1" });
+      expect(mockRequest).toHaveBeenCalledWith("DELETE", "/v1/whatsapp/flows/flow-1", undefined, { accountId: "wa-1" });
     });
   });
 
@@ -335,9 +348,19 @@ describe("whatsappBusinessTools", () => {
     const tool = whatsappBusinessTools.find((t) => t.name === "zernio_send_whatsapp_flow_message")!;
     it("exists with description", () => { expect(tool).toBeDefined(); expect(tool.description).toBeTruthy(); });
     it("calls zernioRequest correctly", async () => {
-      await tool.handler({ accountId: "wa-1", flowId: "flow-1", contactId: "ct-1" });
+      await tool.handler({
+        accountId: "wa-1", to: "+123", flowId: "flow-1", cta: "Book now", body: "Pick a time",
+        header: "Booking", footer: "Thanks", screen: "START", draft: true,
+      });
       expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/whatsapp/flows/send", {
-        accountId: "wa-1", flowId: "flow-1", contactId: "ct-1",
+        accountId: "wa-1", to: "+123", flow_id: "flow-1", flow_cta: "Book now", body: "Pick a time",
+        header: { type: "text", text: "Booking" }, footer: "Thanks", flow_action_payload: { screen: "START" }, draft: true,
+      });
+    });
+    it("leaves out the parts that are not given", async () => {
+      await tool.handler({ accountId: "wa-1", to: "+123", flowId: "flow-1", cta: "Go", body: "Hi" });
+      expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/whatsapp/flows/send", {
+        accountId: "wa-1", to: "+123", flow_id: "flow-1", flow_cta: "Go", body: "Hi",
       });
     });
   });
@@ -355,10 +378,10 @@ describe("whatsappBusinessTools", () => {
     const tool = whatsappBusinessTools.find((t) => t.name === "zernio_update_whatsapp_group")!;
     it("exists with description", () => { expect(tool).toBeDefined(); expect(tool.description).toBeTruthy(); });
     it("calls zernioRequest correctly", async () => {
-      await tool.handler({ groupId: "grp-1", accountId: "wa-1", name: "Renamed Group" });
+      await tool.handler({ groupId: "grp-1", accountId: "wa-1", subject: "Renamed", description: "New", joinApprovalMode: "auto_approve" });
       expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/whatsapp/wa-groups/grp-1", {
-        accountId: "wa-1", name: "Renamed Group",
-      });
+        subject: "Renamed", description: "New", joinApprovalMode: "auto_approve",
+      }, { accountId: "wa-1" });
     });
   });
 
@@ -367,7 +390,7 @@ describe("whatsappBusinessTools", () => {
     it("exists with description", () => { expect(tool).toBeDefined(); expect(tool.description).toBeTruthy(); });
     it("calls zernioRequest correctly", async () => {
       await tool.handler({ groupId: "grp-1", accountId: "wa-1" });
-      expect(mockRequest).toHaveBeenCalledWith("DELETE", "/v1/whatsapp/wa-groups/grp-1", { accountId: "wa-1" });
+      expect(mockRequest).toHaveBeenCalledWith("DELETE", "/v1/whatsapp/wa-groups/grp-1", undefined, { accountId: "wa-1" });
     });
   });
 
@@ -375,10 +398,8 @@ describe("whatsappBusinessTools", () => {
     const tool = whatsappBusinessTools.find((t) => t.name === "zernio_reject_whatsapp_group_join_requests")!;
     it("exists with description", () => { expect(tool).toBeDefined(); expect(tool.description).toBeTruthy(); });
     it("calls zernioRequest correctly", async () => {
-      await tool.handler({ groupId: "grp-1", accountId: "wa-1", requestIds: ["req-1"] });
-      expect(mockRequest).toHaveBeenCalledWith("DELETE", "/v1/whatsapp/wa-groups/grp-1/join-requests", {
-        accountId: "wa-1", requestIds: ["req-1"],
-      });
+      await tool.handler({ groupId: "grp-1", accountId: "wa-1", phoneNumbers: ["+1"] });
+      expect(mockRequest).toHaveBeenCalledWith("DELETE", "/v1/whatsapp/wa-groups/grp-1/join-requests", { phoneNumbers: ["+1"] }, { accountId: "wa-1" });
     });
   });
 
@@ -397,9 +418,9 @@ describe("whatsappBusinessTools", () => {
     const tool = whatsappBusinessTools.find((t) => t.name === "zernio_list_whatsapp_contacts")!;
     it("exists with description", () => { expect(tool).toBeDefined(); expect(tool.description).toBeTruthy(); });
     it("calls zernioRequest correctly", async () => {
-      await tool.handler({ accountId: "wa-1", limit: 10, offset: 0 });
-      expect(mockRequest).toHaveBeenCalledWith("GET", "/v1/whatsapp/contacts", undefined, {
-        accountId: "wa-1", limit: 10, offset: 0,
+      await tool.handler({ accountId: "wa-1", limit: 10, offset: 20 });
+      expect(mockRequest).toHaveBeenCalledWith("GET", "/v1/contacts", undefined, {
+        accountId: "wa-1", platform: "whatsapp", limit: 10, skip: 20,
       });
     });
   });
@@ -407,10 +428,10 @@ describe("whatsappBusinessTools", () => {
   describe("zernio_create_whatsapp_contact", () => {
     const tool = whatsappBusinessTools.find((t) => t.name === "zernio_create_whatsapp_contact")!;
     it("exists with description", () => { expect(tool).toBeDefined(); expect(tool.description).toBeTruthy(); });
-    it("calls zernioRequest correctly", async () => {
-      await tool.handler({ accountId: "wa-1", name: "John Doe", phoneNumber: "+1234567890", email: "john@test.com" });
-      expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/whatsapp/contacts", {
-        accountId: "wa-1", name: "John Doe", phoneNumber: "+1234567890", email: "john@test.com",
+    it("sends the phone number as the contact's WhatsApp channel", async () => {
+      await tool.handler({ profileId: "p-1", accountId: "wa-1", name: "John Doe", phoneNumber: "+1234567890", email: "john@test.com" });
+      expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/contacts", {
+        profileId: "p-1", accountId: "wa-1", platform: "whatsapp", platformIdentifier: "+1234567890", name: "John Doe", email: "john@test.com",
       });
     });
   });
@@ -419,8 +440,8 @@ describe("whatsappBusinessTools", () => {
     const tool = whatsappBusinessTools.find((t) => t.name === "zernio_get_whatsapp_contact")!;
     it("exists with description", () => { expect(tool).toBeDefined(); expect(tool.description).toBeTruthy(); });
     it("calls zernioRequest correctly", async () => {
-      await tool.handler({ contactId: "wc-1", accountId: "wa-1" });
-      expect(mockRequest).toHaveBeenCalledWith("GET", "/v1/whatsapp/contacts/wc-1", undefined, { accountId: "wa-1" });
+      await tool.handler({ contactId: "wc-1" });
+      expect(mockRequest).toHaveBeenCalledWith("GET", "/v1/contacts/wc-1");
     });
   });
 
@@ -428,30 +449,27 @@ describe("whatsappBusinessTools", () => {
     const tool = whatsappBusinessTools.find((t) => t.name === "zernio_update_whatsapp_contact")!;
     it("exists with description", () => { expect(tool).toBeDefined(); expect(tool.description).toBeTruthy(); });
     it("calls zernioRequest correctly", async () => {
-      await tool.handler({ contactId: "wc-1", accountId: "wa-1", name: "Jane Doe", email: "jane@test.com" });
-      expect(mockRequest).toHaveBeenCalledWith("PUT", "/v1/whatsapp/contacts/wc-1", {
-        accountId: "wa-1", name: "Jane Doe", email: "jane@test.com",
-      });
+      await tool.handler({ contactId: "wc-1", name: "Jane Doe", email: "jane@test.com" });
+      expect(mockRequest).toHaveBeenCalledWith("PATCH", "/v1/contacts/wc-1", { name: "Jane Doe", email: "jane@test.com" });
     });
   });
 
   describe("zernio_delete_whatsapp_contact", () => {
     const tool = whatsappBusinessTools.find((t) => t.name === "zernio_delete_whatsapp_contact")!;
-    it("exists with description", () => { expect(tool).toBeDefined(); expect(tool.description).toBeTruthy(); });
+    it("says that the whole contact goes", () => { expect(tool.description).toContain("every channel"); });
     it("calls zernioRequest correctly", async () => {
-      await tool.handler({ contactId: "wc-1", accountId: "wa-1" });
-      expect(mockRequest).toHaveBeenCalledWith("DELETE", "/v1/whatsapp/contacts/wc-1", { accountId: "wa-1" });
+      await tool.handler({ contactId: "wc-1" });
+      expect(mockRequest).toHaveBeenCalledWith("DELETE", "/v1/contacts/wc-1");
     });
   });
 
   describe("zernio_import_whatsapp_contacts", () => {
     const tool = whatsappBusinessTools.find((t) => t.name === "zernio_import_whatsapp_contacts")!;
     it("exists with description", () => { expect(tool).toBeDefined(); expect(tool.description).toBeTruthy(); });
-    it("calls zernioRequest correctly", async () => {
-      const contacts = [{ name: "Alice", phoneNumber: "+111", email: "alice@test.com" }];
-      await tool.handler({ accountId: "wa-1", contacts });
-      expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/whatsapp/contacts/import", {
-        accountId: "wa-1", contacts,
+    it("sends each phone number as a channel", async () => {
+      await tool.handler({ profileId: "p-1", accountId: "wa-1", contacts: [{ name: "Alice", phoneNumber: "+111", email: "alice@test.com" }] });
+      expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/contacts/bulk", {
+        profileId: "p-1", accountId: "wa-1", contacts: [{ name: "Alice", platformIdentifier: "+111", email: "alice@test.com" }],
       });
     });
   });

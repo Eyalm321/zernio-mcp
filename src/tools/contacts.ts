@@ -98,7 +98,7 @@ export const contactTools = [
   },
   {
     name: "zernio_delete_contact",
-    description: "Delete a contact from your Zernio CRM.",
+    description: "Permanently delete a contact from your Zernio CRM, with every channel it has.",
     inputSchema: z.object({
       contactId: z.string().describe("The contact ID to delete"),
     }),

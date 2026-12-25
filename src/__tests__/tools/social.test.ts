@@ -281,8 +281,8 @@ describe("socialTools", () => {
     const tool = socialTools.find((t) => t.name === "zernio_get_whatsapp_flow")!;
     it("exists with description", () => { expect(tool).toBeDefined(); expect(tool.description).toBeTruthy(); });
     it("calls zernioRequest correctly", async () => {
-      await tool.handler({ flowId: "flow-1" });
-      expect(mockRequest).toHaveBeenCalledWith("GET", "/v1/whatsapp/flows/flow-1");
+      await tool.handler({ flowId: "flow-1", accountId: "acc-1" });
+      expect(mockRequest).toHaveBeenCalledWith("GET", "/v1/whatsapp/flows/flow-1", undefined, { accountId: "acc-1" });
     });
   });
 
