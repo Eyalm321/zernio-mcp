@@ -256,9 +256,9 @@ export const accountTools = [
     inputSchema: z.object({
       accountId: z.string().describe("The Zernio Instagram account ID"),
       iceBreakers: z.array(z.object({
-        question: z.string().max(80).describe("The ice breaker question text, at most 80 characters"),
-        payload: z.string().describe("Postback payload when user taps this question"),
-      })).max(4).describe("Ice breaker questions (max 4)"),
+        question: z.string().min(1).max(80).describe("The ice breaker question text, at most 80 characters"),
+        payload: z.string().min(1).describe("Postback payload when user taps this question"),
+      })).min(1).max(4).describe("One to four ice breaker questions. To remove them all, use zernio_delete_instagram_ice_breakers"),
     }),
     handler: async (args: { accountId: string; iceBreakers: Array<{ question: string; payload: string }> }) => {
       return zernioRequest("PUT", apiPath`/v1/accounts/${args.accountId}/instagram-ice-breakers`, { ice_breakers: args.iceBreakers });
@@ -375,7 +375,7 @@ export const accountTools = [
   {
     name: "zernio_update_facebook_page",
     description:
-      "Switch which Facebook Page a connected account uses. DELETES DATA: for a Facebook account, Zernio permanently deletes what it stored for the old Page (conversations and messages, contacts only this account had, synced posts, follower history, its place in account groups). Switching back does not restore it. To keep both Pages, connect the second one as its own account instead. Posts, scheduled ones too, go to the new Page from then on. For a Meta Ads connection it only changes the Page ads run as. The Page itself on Facebook does not change.",
+      "Switch which Facebook Page a connected account uses. DELETES DATA: for a Facebook account, Zernio permanently deletes what it stored for the old Page (conversations and messages, contacts only this account had, synced posts, follower history, its place in account groups; a group left empty is deleted too). Switching back does not restore it. To keep both Pages, connect the second one as its own account instead. Posts go to the new Page from then on, scheduled ones too unless they name their own Page. For a Meta Ads connection it only changes the Page ads run as and the Page whose leads are read; a classic Meta Ads connection has no such Page and answers 400. The Page itself on Facebook does not change.",
     inputSchema: z.object({
       accountId: z.string().describe("The Zernio Facebook account ID"),
       pageId: z.string().describe("The ID of the Page to use (from zernio_get_facebook_page)"),

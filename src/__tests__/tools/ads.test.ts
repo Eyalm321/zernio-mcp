@@ -160,6 +160,12 @@ describe("adsTools", () => {
       expect(mockRequest.mock.lastCall![2]).not.toHaveProperty("status");
     });
 
+    it("requires the ad account, and a budget above zero if one is given", () => {
+      expect(tool.inputSchema.safeParse(args).success).toBe(true);
+      expect(tool.inputSchema.safeParse({ ...args, adAccountId: undefined }).success).toBe(false);
+      expect(tool.inputSchema.safeParse({ ...args, budgetAmount: 0, budgetType: "daily" }).success).toBe(false);
+    });
+
     it("takes the budget amount and type only together", async () => {
       await expect(tool.handler({ ...args, budgetAmount: 500 })).rejects.toThrow(/go together/);
       await expect(tool.handler({ ...args, budgetType: "daily" })).rejects.toThrow(/go together/);
@@ -314,6 +320,18 @@ describe("adsTools", () => {
       });
     });
 
+    it.each([{ countries: ["US"] }, { ageMin: 21 }, { ageMax: 40 }])("sends %o as targeting on its own", async (targeting) => {
+      await tool.handler({ ...args, ...targeting });
+      expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/ads/boost", { ...args, targeting });
+    });
+
+    it("takes only the ages the API takes, and requires the ad account", () => {
+      expect(tool.inputSchema.safeParse({ ...args, ageMin: 13, ageMax: 65 }).success).toBe(true);
+      expect(tool.inputSchema.safeParse({ ...args, ageMin: 12 }).success).toBe(false);
+      expect(tool.inputSchema.safeParse({ ...args, ageMax: 66 }).success).toBe(false);
+      expect(tool.inputSchema.safeParse({ ...args, adAccountId: undefined }).success).toBe(false);
+    });
+
     it("makes the caller say whether the ad goes live", () => {
       const { status, ...withoutStatus } = args;
       expect(status).toBe("PAUSED");
@@ -404,6 +422,10 @@ describe("adsTools", () => {
       expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/ads/audiences", args);
     });
 
+    it("offers the four types whose fields it takes", () => {
+      expect(tool.inputSchema.shape.type.options).toEqual(["customer_list", "website", "lookalike", "meta_engagement"]);
+    });
+
     it("requires the ad account and a known type", () => {
       expect(tool.inputSchema.safeParse({ accountId: "acc-1", name: "A", type: "website" }).success).toBe(false);
       expect(tool.inputSchema.safeParse({ accountId: "acc-1", adAccountId: "act_1", name: "A", type: "custom" }).success).toBe(false);
@@ -441,6 +463,14 @@ describe("adsTools", () => {
       const input = { accountId: "a", adAccountId: "ad", name: "n", goal: "traffic", budgetAmount: 5, budgetType: "daily" };
       expect(tool.inputSchema.safeParse({ ...input, status: "PAUSED" }).success).toBe(true);
       expect(tool.inputSchema.safeParse(input).success).toBe(false);
+    });
+
+    it("refuses input the API refuses", () => {
+      const input = { accountId: "a", adAccountId: "ad", name: "n", goal: "traffic", budgetAmount: 5, budgetType: "daily", status: "PAUSED" };
+      expect(tool.inputSchema.safeParse({ ...input, ageMin: 13, ageMax: 65, interests: [{ id: "1", name: "Fitness" }] }).success).toBe(true);
+      for (const wrong of [{ adAccountId: undefined }, { budgetAmount: 0 }, { ageMin: 12 }, { ageMax: 66 }, { interests: ["Fitness"] }]) {
+        expect(tool.inputSchema.safeParse({ ...input, ...wrong }).success, JSON.stringify(wrong)).toBe(false);
+      }
     });
 
     it("exists with description", () => {
@@ -552,6 +582,11 @@ describe("adsTools", () => {
     it("sends the budget as an object", async () => {
       await tool.handler({ adId: "ad-99", status: "paused", budgetAmount: 200, budgetType: "daily", name: "Updated Ad" });
       expect(mockRequest).toHaveBeenCalledWith("PUT", "/v1/ads/ad-99", { status: "paused", budget: { amount: 200, type: "daily" }, name: "Updated Ad" });
+    });
+
+    it("refuses a budget of zero", () => {
+      expect(tool.inputSchema.safeParse({ adId: "ad-99", budgetAmount: 1 }).success).toBe(true);
+      expect(tool.inputSchema.safeParse({ adId: "ad-99", budgetAmount: 0 }).success).toBe(false);
     });
 
     it("leaves the budget alone when none is given", async () => {

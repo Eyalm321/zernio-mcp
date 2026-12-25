@@ -499,6 +499,13 @@ describe("accountTools", () => {
       expect(tool.inputSchema.safeParse(input(5, "q")).success).toBe(false);
       expect(tool.inputSchema.safeParse(input(1, "q".repeat(81))).success).toBe(false);
     });
+
+    it("refuses an empty list, question or payload", () => {
+      const input = (iceBreakers: object[]) => ({ accountId: "a", iceBreakers });
+      expect(tool.inputSchema.safeParse(input([])).success).toBe(false);
+      expect(tool.inputSchema.safeParse(input([{ question: "", payload: "P" }])).success).toBe(false);
+      expect(tool.inputSchema.safeParse(input([{ question: "q", payload: "" }])).success).toBe(false);
+    });
   });
 
   // 20. zernio_delete_instagram_ice_breakers
@@ -865,6 +872,13 @@ describe("accountTools", () => {
         { sourceUrl: "https://example.com/photo.jpg", category: "COVER", mediaFormat: "PHOTO", description: "Front" },
         { locationId: "loc-1" },
       );
+    });
+
+    it("offers the categories the API has", () => {
+      expect(tool.inputSchema.shape.category.options).toEqual([
+        "CATEGORY_UNSPECIFIED", "COVER", "PROFILE", "LOGO", "EXTERIOR", "INTERIOR", "PRODUCT",
+        "FOOD_AND_DRINK", "MENU", "COMMON_AREA", "ROOMS", "TEAMS", "AT_WORK", "ADDITIONAL",
+      ]);
     });
   });
 
