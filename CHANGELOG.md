@@ -22,6 +22,10 @@
 - `zernio_upload_media` takes `url` and `target`, the platform to prepare the file for, instead of `type` and `altText`. It returns a `url`, not a media ID.
 - `zernio_update_post_metadata` requires `platform` (`youtube` or `facebook`) and changes a published video: title, description, tags, privacy, thumbnail and more. `labels` is gone.
 - `zernio_list_reviews` drops `since`, which the API does not take, and its `limit` goes up to 50. `zernio_create_account_group` requires `accountIds`. `zernio_create_invite_token` requires `scope`, and `profileIds` when the scope is `profiles`.
+- `zernio_switch_linkedin_organization` requires `accountType` (`personal` or `organization`), and `organizationName` beside `organizationId` for an organization. `zernio_update_facebook_page` takes `pageId`, the Page to switch to, instead of `settings`.
+- `zernio_update_gmb_food_menus` takes `menus`, and `zernio_update_gmb_attributes` takes `attributes`, as a list instead of a JSON string. `zernio_delete_gmb_place_action` takes the link's resource `name` instead of `actionId`. `zernio_upload_gmb_media` and `zernio_create_gmb_place_action` take only the API's `category` and `actionType` values.
+- `zernio_set_messenger_menu` takes one to three items, `zernio_set_instagram_ice_breakers` at most four questions of up to 80 characters.
+- More optional inputs: `mediaType` (`zernio_get_tiktok_creator_info`), `boardName` and `playlistName` (the default board and playlist), `updateMask` (`zernio_update_gmb_food_menus`), `mediaFormat` and `description` (`zernio_upload_gmb_media`).
 - New optional inputs: `all` (`zernio_list_queue_slots`), `active` (create and update a queue), `name`, `setAsDefault` and `reshuffleExisting` (`zernio_update_queue_slot`), `accountId` (`zernio_validate_subreddit`), `role` (`zernio_create_invite_token`), `status` and `skip` (`zernio_get_automation_logs`), `profileId`, `platform` and `skip` (`zernio_list_broadcasts`), `profileId`, `maxRating`, `hasReply`, `sortOrder` and `cursor` (`zernio_list_reviews`). `content` is optional in the two post checks.
 
 ### Fixed
@@ -37,6 +41,9 @@
 - The six comment automation tools call `/v1/comment-automations`. The old path is another product of the API by now, so `zernio_delete_automation` could have deleted a workflow there (#64).
 - `zernio_create_broadcast`, `zernio_update_post_metadata`, `zernio_create_account_group` and `zernio_create_invite_token` send what the API requires; without it every call failed, for an account group only when no accounts were given (#64).
 - `zernio_upload_media` called an endpoint the API does not have (#64). `zernio_get_profile` still does, so it keeps failing: its fix follows in a later change.
+- `zernio_get_tiktok_creator_info`, `zernio_set_messenger_menu`, `zernio_set_telegram_commands` and `zernio_set_instagram_ice_breakers` called such an endpoint too (#64).
+- These sent names the API does not read, or left out ones it requires: `zernio_switch_linkedin_organization`, `zernio_update_facebook_page`, the default Pinterest board, YouTube playlist and subreddit tools, and the Google Business tools that change food menus, media, attributes and place actions (#64).
+- `zernio_get_account_health` with an `accountId` checks that account; the API ignored the ID and returned every account (#64).
 
 ## 2.8.0 (2026-12-24)
 

@@ -70,7 +70,7 @@ Then configure Claude Desktop:
 |------|-------------|
 | `zernio_list_accounts` | List all connected social media accounts |
 | `zernio_get_follower_stats` | Get follower count and stats for an account |
-| `zernio_get_account_health` | Check connection health for all accounts |
+| `zernio_get_account_health` | Check connection health for all accounts, or one |
 | `zernio_get_single_account_health` | Check connection health for a specific account |
 | `zernio_update_account` | Update account display name or username |
 | `zernio_disconnect_account` | Disconnect a social media account |
@@ -78,7 +78,7 @@ Then configure Claude Desktop:
 | `zernio_get_linkedin_organizations` | List LinkedIn organization pages |
 | `zernio_switch_linkedin_organization` | Switch LinkedIn account type |
 | `zernio_get_facebook_page` | Get Facebook Page details |
-| `zernio_update_facebook_page` | Update Facebook Page settings |
+| `zernio_update_facebook_page` | Switch which Facebook Page an account uses |
 | `zernio_get_pinterest_boards` | List Pinterest boards |
 | `zernio_set_default_pinterest_board` | Set default Pinterest board |
 | `zernio_get_youtube_playlists` | List YouTube playlists |
