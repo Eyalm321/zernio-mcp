@@ -340,13 +340,13 @@ The comment actions (reply, private reply, like, hide, unhide, delete) all take 
 
 | Tool | Description |
 |------|-------------|
-| `zernio_get_connect_url` | Get OAuth authorization URL for any platform |
-| `zernio_get_pending_connection_data` | Get pending OAuth connection data |
-| `zernio_connect_bluesky` | Connect Bluesky via credentials |
-| `zernio_connect_telegram_start` | Start Telegram bot connection |
-| `zernio_connect_telegram_verify` | Verify Telegram connection code |
-| `zernio_check_telegram_connection` | Check Telegram connection status |
-| `zernio_connect_whatsapp` | Connect WhatsApp Business |
+| `zernio_get_connect_url` | Get OAuth authorization URL for any platform; `headless` leaves the choice of Page, board or location to the tools below |
+| `zernio_get_pending_connection_data` | Get what a headless connect left to choose from, with its tokens |
+| `zernio_connect_bluesky` | Connect Bluesky with a handle and an app password |
+| `zernio_connect_telegram_start` | Get an access code for connecting a Telegram channel or group |
+| `zernio_connect_telegram_verify` | Check whether the access code has been used |
+| `zernio_check_telegram_connection` | Check whether the access code has been used |
+| `zernio_connect_whatsapp` | Connect WhatsApp Business with Meta credentials |
 | `zernio_list_facebook_pages_for_connect` | List Facebook pages during OAuth |
 | `zernio_select_facebook_page` | Select a Facebook page to connect |
 | `zernio_list_snapchat_profiles_for_connect` | List Snapchat profiles during OAuth |
@@ -354,7 +354,7 @@ The comment actions (reply, private reply, like, hide, unhide, delete) all take 
 | `zernio_list_google_business_locations_for_connect` | List GMB locations during OAuth |
 | `zernio_select_google_business_location` | Select a GMB location |
 | `zernio_list_linkedin_organizations_for_connect` | List LinkedIn orgs during OAuth |
-| `zernio_select_linkedin_organization` | Select a LinkedIn organization |
+| `zernio_select_linkedin_organization` | Finish a LinkedIn connect, as the person or an organization |
 | `zernio_list_pinterest_boards_for_connect` | List Pinterest boards during OAuth |
 | `zernio_select_pinterest_board` | Select a Pinterest board |
 

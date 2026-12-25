@@ -50,6 +50,17 @@ describe("zernioRequest", () => {
     );
   });
 
+  it("adds the extra headers that have a value and keeps its own", async () => {
+    mockFetch.mockResolvedValue({ ok: true, json: () => Promise.resolve({}) });
+
+    await zernioRequest("GET", "/v1/accounts", undefined, undefined, { "X-Temp-Token": "temp-1", "X-Connect-Token": undefined });
+
+    const { headers } = mockFetch.mock.lastCall![1];
+    expect(headers["X-Temp-Token"]).toBe("temp-1");
+    expect(headers).not.toHaveProperty("X-Connect-Token");
+    expect(headers.Authorization).toMatch(/^Bearer /);
+  });
+
   it("makes POST request with body", async () => {
     mockFetch.mockResolvedValue({
       ok: true,
