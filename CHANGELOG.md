@@ -52,6 +52,7 @@
 - These sent names the API does not read, or left out ones it requires: `zernio_switch_linkedin_organization`, `zernio_update_facebook_page`, the default Pinterest board, YouTube playlist and subreddit tools, and the Google Business tools that change food menus, media, attributes and place actions (#64).
 - `zernio_connect_bluesky`, `zernio_connect_whatsapp`, both Telegram status tools and the tools that list and select a Page, profile, location, organization or board during a connect left out tokens or fields the API requires, so they could not finish a connect (#64).
 - The Facebook and LinkedIn lists send their token in a header, so it stays out of request logs.
+- `zernio_list_facebook_pages_for_connect` leaves the access token of each Page out of its answer.
 - `zernio_boost_post`, `zernio_create_campaign`, `zernio_update_campaign_status`, `zernio_list_audiences`, `zernio_create_audience` and `zernio_get_ad_interests` left out fields the API requires, so every call failed. `zernio_update_ad` sent the budget, and `zernio_create_ad` the interests, in a form the API does not read (#64).
 - `zernio_get_account_health` with an `accountId` checks that account; the API ignored the ID and returned every account (#64).
 

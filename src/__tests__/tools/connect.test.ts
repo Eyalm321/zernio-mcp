@@ -115,6 +115,12 @@ describe("connectTools", () => {
       });
     });
 
+    it("leaves the access token of each Page out of the answer", async () => {
+      mockRequest.mockResolvedValueOnce({ pages: [{ id: "page-7", name: "Shop", access_token: "made-up-page-token" }], truncated: false });
+      const result = await find("zernio_list_facebook_pages_for_connect").handler({ profileId: "prof-1", tempToken: "temp-1" });
+      expect(result).toEqual({ pages: [{ id: "page-7", name: "Shop" }], truncated: false });
+    });
+
     it("selects with the token and the user profile", async () => {
       await find("zernio_select_facebook_page").handler({ profileId: "prof-1", pageId: "page-7", tempToken: "temp-1", userProfile });
       expect(mockRequest).toHaveBeenCalledWith(

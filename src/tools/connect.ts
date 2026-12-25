@@ -109,10 +109,12 @@ export const connectTools = [
       connectToken: connectToken.optional(),
     }),
     handler: async (args: { profileId: string; tempToken: string; connectToken?: string }) => {
-      return zernioRequest("GET", "/v1/connect/facebook/select-page", undefined, { profileId: args.profileId }, {
-        "X-Temp-Token": args.tempToken,
-        ...connectHeader(args.connectToken),
-      });
+      const answer = await zernioRequest<{ pages?: { access_token?: string; [field: string]: unknown }[] }>(
+        "GET", "/v1/connect/facebook/select-page", undefined, { profileId: args.profileId },
+        { "X-Temp-Token": args.tempToken, ...connectHeader(args.connectToken) }
+      );
+      // Each Page comes with its own access token. The select tool does not need it, and the answer goes to the model.
+      return answer.pages ? { ...answer, pages: answer.pages.map(({ access_token: _token, ...page }) => page) } : answer;
     },
   },
   {
