@@ -117,6 +117,15 @@ describe("socialTools", () => {
         platforms: [{ platformSpecificData: { url: "https://example.com" } }],
       });
     });
+    it("sends the title for an empty text", async () => {
+      await tool.handler({ accountId: "acc-1", subreddit: "test", title: "My Post", content: "" });
+      expect(mockRequest.mock.calls[0][2]).toMatchObject({ content: "My Post" });
+    });
+    it("takes a title of up to 300 characters", () => {
+      const takes = (length: number) =>
+        tool.inputSchema.safeParse({ accountId: "acc-1", subreddit: "test", title: "x".repeat(length) }).success;
+      expect([300, 301].map(takes)).toEqual([true, false]);
+    });
   });
 
   // Sequences
@@ -156,6 +165,18 @@ describe("socialTools", () => {
           { order: 1, delayMinutes: 2160, message: { text: "Follow up" } },
         ],
       });
+    });
+    it("rounds a delay to whole minutes", async () => {
+      const steps = [{ message: "Hi!", delayDays: 1 / 7 }];
+      await tool.handler({ name: "Welcome", profileId: "prof-1", accountId: "acc-1", platform: "instagram", steps });
+      expect(mockRequest.mock.calls[0][2]).toMatchObject({ steps: [{ delayMinutes: 206 }] });
+    });
+    it("takes no negative delay", () => {
+      const takes = (delayDays: number) =>
+        tool.inputSchema.safeParse({
+          name: "Welcome", profileId: "prof-1", accountId: "acc-1", platform: "instagram", steps: [{ message: "Hi!", delayDays }],
+        }).success;
+      expect([0, -1].map(takes)).toEqual([true, false]);
     });
   });
 
@@ -204,6 +225,10 @@ describe("socialTools", () => {
       mockRequest.mockResolvedValueOnce({ webhooks: [{ _id: "wh-1", name: "My hook" }] });
       expect(await tool.handler({} as any)).toEqual({ webhooks: [{ _id: "wh-1", name: "My hook" }] });
     });
+    it("keeps the other fields of the answer", async () => {
+      mockRequest.mockResolvedValueOnce({ webhooks: [apiWebhook], total: 1 });
+      expect(await tool.handler({} as any)).toEqual({ webhooks: [shownWebhook], total: 1 });
+    });
   });
 
   describe("zernio_create_webhook", () => {
@@ -225,6 +250,7 @@ describe("socialTools", () => {
       const input = { name: "My hook", events: ["message.received"] };
       expect(tool.inputSchema.safeParse({ ...input, url: "https://example.com/hook" }).success).toBe(true);
       expect(tool.inputSchema.safeParse({ ...input, url: "http://example.com/hook" }).success).toBe(false);
+      expect(tool.inputSchema.safeParse({ ...input, url: "http://example.com/?to=https://example.com" }).success).toBe(false);
     });
   });
 
@@ -278,6 +304,10 @@ describe("socialTools", () => {
       expect(await tool.handler({} as any)).toEqual({ tags: ["lead", "vip"] });
       expect(mockRequest).toHaveBeenCalledWith("GET", "/v1/contacts", undefined, { limit: 1 });
     });
+    it("returns no tags for an answer without filters", async () => {
+      mockRequest.mockResolvedValueOnce({ contacts: [] });
+      expect(await tool.handler({} as any)).toEqual({ tags: [] });
+    });
   });
 
   describe("zernio_add_contact_tag", () => {
@@ -299,6 +329,11 @@ describe("socialTools", () => {
     it("writes nothing when the answer holds no contact", async () => {
       await expect(tool.handler({ contactId: "ct-1", tag: "vip" })).rejects.toThrow("no contact");
       expect(mockRequest).toHaveBeenCalledTimes(1);
+    });
+    it("starts the list of a contact without tags", async () => {
+      mockRequest.mockResolvedValueOnce({ contact: { name: "John Doe" } });
+      await tool.handler({ contactId: "ct-1", tag: "vip" });
+      expect(mockRequest).toHaveBeenLastCalledWith("PATCH", "/v1/contacts/ct-1", { tags: ["vip"] });
     });
   });
 
@@ -402,10 +437,15 @@ describe("socialTools", () => {
     it("takes only an https URL", () => {
       expect(tool.inputSchema.safeParse({ webhookId: "wh-1", url: "https://example.com/hook" }).success).toBe(true);
       expect(tool.inputSchema.safeParse({ webhookId: "wh-1", url: "http://example.com/hook" }).success).toBe(false);
+      expect(tool.inputSchema.safeParse({ webhookId: "wh-1", url: "http://example.com/?to=https://example.com" }).success).toBe(false);
     });
     it("refuses a call that names no webhook", async () => {
       await expect(tool.handler({ webhookId: "", name: "x" })).rejects.toThrow("webhookId is required");
       expect(mockRequest).not.toHaveBeenCalled();
+    });
+    it("sends the name and the secret", async () => {
+      await tool.handler({ webhookId: "wh-1", name: "Renamed", secret: "s3cret" });
+      expect(mockRequest).toHaveBeenCalledWith("PUT", "/v1/webhooks/settings", { webhookId: "wh-1", name: "Renamed", secret: "s3cret" });
     });
   });
 
@@ -426,6 +466,10 @@ describe("socialTools", () => {
       expect(mockRequest).toHaveBeenCalledWith("GET", "/v1/webhooks/logs", undefined, {
         limit: 20, skip: 40, status: "failed", webhookId: "wh-1",
       });
+    });
+    it("takes a limit of up to 100", () => {
+      const takes = (limit: number) => tool.inputSchema.safeParse({ limit }).success;
+      expect([100, 101].map(takes)).toEqual([true, false]);
     });
   });
 
