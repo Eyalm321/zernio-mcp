@@ -78,7 +78,7 @@ Then configure Claude Desktop:
 | `zernio_get_linkedin_organizations` | List LinkedIn organization pages |
 | `zernio_switch_linkedin_organization` | Switch LinkedIn account type |
 | `zernio_get_facebook_page` | Get Facebook Page details |
-| `zernio_update_facebook_page` | Switch which Facebook Page an account uses |
+| `zernio_update_facebook_page` | Switch which Facebook Page an account uses (deletes Zernio's data of the old Page for good) |
 | `zernio_get_pinterest_boards` | List Pinterest boards |
 | `zernio_set_default_pinterest_board` | Set default Pinterest board |
 | `zernio_get_youtube_playlists` | List YouTube playlists |
@@ -177,7 +177,7 @@ Then configure Claude Desktop:
 | `zernio_list_ads` | List ads across campaigns |
 | `zernio_get_ad` | Get ad details |
 | `zernio_get_ad_analytics` | Get ad performance metrics |
-| `zernio_create_ad` | Create a standalone ad with custom creative (spends money: live unless `status` is `PAUSED`) |
+| `zernio_create_ad` | Create a standalone ad with custom creative (spends money when `status` is `ACTIVE`) |
 | `zernio_update_ad` | Update ad (pause, budget, name) |
 | `zernio_delete_ad` | Cancel an ad |
 | `zernio_boost_post` | Boost a published post as a paid ad (spends money when `status` is `ACTIVE`) |
@@ -528,7 +528,7 @@ src/
     social.ts               # 33 tools - Twitter, sequences, webhooks, tags
     validation.ts           #  4 tools - content and media validation
     whatsapp-business.ts    # 44 tools - WhatsApp Business full suite
-  __tests__/                # 865 tests across 21 test files
+  __tests__/                # 867 tests across 21 test files
 ```
 
 ### Built With

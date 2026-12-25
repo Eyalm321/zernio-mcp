@@ -437,6 +437,12 @@ describe("adsTools", () => {
   describe("zernio_create_ad", () => {
     const tool = adsTools.find((t: any) => t.name === "zernio_create_ad")!;
 
+    it("asks for the status, since the API goes live without it", () => {
+      const input = { accountId: "a", adAccountId: "ad", name: "n", goal: "traffic", budgetAmount: 5, budgetType: "daily" };
+      expect(tool.inputSchema.safeParse({ ...input, status: "PAUSED" }).success).toBe(true);
+      expect(tool.inputSchema.safeParse(input).success).toBe(false);
+    });
+
     it("exists with description", () => {
       expect(tool).toBeDefined();
       expect(tool.description).toBeTruthy();

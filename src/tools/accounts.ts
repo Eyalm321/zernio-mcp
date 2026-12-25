@@ -375,12 +375,13 @@ export const accountTools = [
   {
     name: "zernio_update_facebook_page",
     description:
-      "Switch which Facebook Page a connected account uses. For a Facebook account, posts go to the new Page from then on; for a Meta Ads connection it is the Page ads run as. It does not change the Page's own settings.",
+      "Switch which Facebook Page a connected account uses. DELETES DATA: for a Facebook account, Zernio permanently deletes what it stored for the old Page (conversations and messages, contacts only this account had, synced posts, follower history, its place in account groups). Switching back does not restore it. To keep both Pages, connect the second one as its own account instead. Posts, scheduled ones too, go to the new Page from then on. For a Meta Ads connection it only changes the Page ads run as. The Page itself on Facebook does not change.",
     inputSchema: z.object({
       accountId: z.string().describe("The Zernio Facebook account ID"),
       pageId: z.string().describe("The ID of the Page to use (from zernio_get_facebook_page)"),
+      deleteOldPageData: z.literal(true).describe("Must be true: the user accepts that Zernio's stored data of the old Page is deleted for good"),
     }),
-    handler: async (args: { accountId: string; pageId: string }) => {
+    handler: async (args: { accountId: string; pageId: string; deleteOldPageData: true }) => {
       return zernioRequest("PUT", apiPath`/v1/accounts/${args.accountId}/facebook-page`, { selectedPageId: args.pageId });
     },
   },

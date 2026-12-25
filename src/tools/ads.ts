@@ -216,7 +216,7 @@ export const adsTools = [
   },
   {
     name: "zernio_create_ad",
-    description: "Create a new ad with targeting, budget, and creative details. SPENDS MONEY: it goes live at once unless status is PAUSED.",
+    description: "Create a new ad with targeting, budget, and creative details. SPENDS MONEY: with status ACTIVE it goes live at once.",
     inputSchema: z.object({
       accountId: z.string().describe("The Zernio account ID"),
       adAccountId: z.string().describe("The ad account ID to create the ad under"),
@@ -224,7 +224,7 @@ export const adsTools = [
       goal: z.enum(["engagement", "traffic", "awareness", "video_views"]).describe("Ad goal/objective"),
       budgetAmount: z.number().describe("Budget in whole currency units (50 = $50.00), not cents"),
       budgetType: z.enum(["daily", "lifetime"]).describe("Whether the budget is daily or lifetime"),
-      status: z.enum(["ACTIVE", "PAUSED"]).optional().describe("PAUSED creates the ad on hold. Left out, it goes live"),
+      status: z.enum(["ACTIVE", "PAUSED"]).describe("ACTIVE publishes the ad and starts spending. PAUSED creates it on hold"),
       currency: z.string().optional().describe("Currency code (e.g. USD, EUR)"),
       headline: z.string().optional().describe("Ad headline text"),
       body: z.string().optional().describe("Ad body/description text"),
@@ -238,7 +238,7 @@ export const adsTools = [
       endDate: z.string().optional().describe("End date (ISO format)"),
       audienceId: z.string().optional().describe("Custom audience ID to target"),
     }),
-    handler: async (args: { accountId: string; adAccountId: string; name: string; goal: string; budgetAmount: number; budgetType: string; status?: "ACTIVE" | "PAUSED"; currency?: string; headline?: string; body?: string; callToAction?: string; linkUrl?: string; imageUrl?: string; countries?: string[]; ageMin?: number; ageMax?: number; interests?: { id: string; name: string }[]; endDate?: string; audienceId?: string }) => {
+    handler: async (args: { accountId: string; adAccountId: string; name: string; goal: string; budgetAmount: number; budgetType: string; status: "ACTIVE" | "PAUSED"; currency?: string; headline?: string; body?: string; callToAction?: string; linkUrl?: string; imageUrl?: string; countries?: string[]; ageMin?: number; ageMax?: number; interests?: { id: string; name: string }[]; endDate?: string; audienceId?: string }) => {
       return zernioRequest("POST", "/v1/ads/create", {
         accountId: args.accountId,
         adAccountId: args.adAccountId,

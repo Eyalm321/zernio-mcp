@@ -668,8 +668,16 @@ describe("accountTools", () => {
     });
 
     it("calls zernioRequest correctly", async () => {
-      await tool.handler({ accountId: "acc-123", pageId: "page-7" });
+      await tool.handler({ accountId: "acc-123", pageId: "page-7", deleteOldPageData: true });
       expect(mockRequest).toHaveBeenCalledWith("PUT", "/v1/accounts/acc-123/facebook-page", { selectedPageId: "page-7" });
+    });
+
+    it("asks to accept the deletion of the old Page's data", () => {
+      const input = { accountId: "acc-123", pageId: "page-7" };
+      expect(tool.description).toContain("permanently deletes");
+      expect(tool.inputSchema.safeParse({ ...input, deleteOldPageData: true }).success).toBe(true);
+      expect(tool.inputSchema.safeParse({ ...input, deleteOldPageData: false }).success).toBe(false);
+      expect(tool.inputSchema.safeParse(input).success).toBe(false);
     });
   });
 

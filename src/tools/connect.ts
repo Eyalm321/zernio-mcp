@@ -19,7 +19,7 @@ export const connectTools = [
     inputSchema: z.object({
       platform: z.string().describe("Platform to connect: twitter, instagram, facebook, linkedin, tiktok, youtube, pinterest, reddit, bluesky, threads, googlebusiness, telegram, snapchat, whatsapp"),
       profileId: z.string().describe("The Zernio profile ID to attach the account to"),
-      redirectUrl: z.string().optional().describe("Absolute URL the browser goes to afterwards, with the result in its query. Required with headless. For LinkedIn, add pendingDataOnly=true to its query to keep the tokens out of the URL"),
+      redirectUrl: z.string().optional().describe("Absolute URL the browser goes to afterwards, with the result in its query. With headless it receives account tokens, so it must be an address the user controls. Required with headless. For LinkedIn, add pendingDataOnly=true to its query to keep the tokens out of the URL"),
       headless: z.boolean().optional().describe("Skip Zernio's selection page: the redirect then carries the tokens the list and select tools take"),
     }),
     handler: async (args: { platform: string; profileId: string; redirectUrl?: string; headless?: boolean }) => {
