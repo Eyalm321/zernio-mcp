@@ -58,9 +58,10 @@ export const contactTools = [
       platformIdentifier?: string;
       displayIdentifier?: string;
     }) => {
-      const channel = [args.accountId, args.platform, args.platformIdentifier].filter(Boolean).length;
-      if (channel > 0 && channel < 3) {
-        throw new Error("A channel needs accountId, platform and platformIdentifier together: with only some of them the API creates the contact without it.");
+      const required = [args.accountId, args.platform, args.platformIdentifier];
+      const wantsChannel = required.some(Boolean) || Boolean(args.displayIdentifier);
+      if (wantsChannel && !required.every(Boolean)) {
+        throw new Error("A channel needs accountId, platform and platformIdentifier together: the API refuses a contact with only some of them.");
       }
       return zernioRequest("POST", "/v1/contacts", {
         profileId: args.profileId,
@@ -148,13 +149,15 @@ export const contactTools = [
   },
   {
     name: "zernio_update_contact_field",
-    description: "Update a custom field value for a contact.",
+    description: "Update a custom field value for a contact. The value has the field's own type (see zernio_list_custom_fields).",
     inputSchema: z.object({
       contactId: z.string().describe("The contact ID"),
       fieldSlug: z.string().describe("The custom field slug/key"),
-      value: z.string().describe("The new value for the field"),
+      value: z
+        .union([z.string(), z.number(), z.boolean()])
+        .describe("The new value: a number for a number field, true or false for a boolean field, text for the others"),
     }),
-    handler: async (args: { contactId: string; fieldSlug: string; value: string }) => {
+    handler: async (args: { contactId: string; fieldSlug: string; value: string | number | boolean }) => {
       return zernioRequest("PUT", apiPath`/v1/contacts/${args.contactId}/fields/${args.fieldSlug}`, { value: args.value });
     },
   },

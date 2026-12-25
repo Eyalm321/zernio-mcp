@@ -77,9 +77,16 @@ describe("contactTools", () => {
       expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/contacts", contact);
     });
 
-    it("refuses half a channel, which the API would drop", async () => {
+    it("refuses half a channel, as the API does", async () => {
       await expect(
         tool.handler({ profileId: "prof-1", name: "John Doe", platformIdentifier: "+15550100" })
+      ).rejects.toThrow("accountId, platform and platformIdentifier together");
+      expect(mockRequest).not.toHaveBeenCalled();
+    });
+
+    it("refuses a displayIdentifier without a channel", async () => {
+      await expect(
+        tool.handler({ profileId: "prof-1", name: "John Doe", displayIdentifier: "@john" })
       ).rejects.toThrow("accountId, platform and platformIdentifier together");
       expect(mockRequest).not.toHaveBeenCalled();
     });
@@ -167,6 +174,12 @@ describe("contactTools", () => {
         "/v1/contacts/ct-123/fields/company",
         { value: "Acme" }
       );
+    });
+
+    it.each([42, 0, true, false])("takes %s and sends it with its type", async (value) => {
+      const args = tool.inputSchema.parse({ contactId: "ct-123", fieldSlug: "score", value });
+      await tool.handler(args as never);
+      expect(mockRequest).toHaveBeenCalledWith("PUT", "/v1/contacts/ct-123/fields/score", { value });
     });
   });
 

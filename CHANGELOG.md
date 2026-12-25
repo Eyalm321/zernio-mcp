@@ -14,6 +14,9 @@
 - The webhook list, create and update tools leave the signing secret and the custom header values out of their answer. It has `hasSecret` and `customHeaderNames` instead.
 - `zernio_list_sequences` drops `accountId`, which the API does not take, and gains `profileId`, `status`, `limit` and `offset`.
 - `zernio_list_contact_tags` returns `{tags: [...]}`.
+- Contacts and webhooks gain optional inputs: `tags`, `notes` and `displayIdentifier` (`zernio_create_contact`), `notes` (`zernio_update_contact`), `tags` and `displayIdentifier` per contact (`zernio_bulk_create_contacts`), `name` and `isActive` (`zernio_update_webhook`), `webhookId` (`zernio_get_webhook_logs`).
+- `zernio_update_contact_field` takes a number or `true` / `false` as `value` too: the API wants the field's own type.
+- The `title` of `zernio_reddit_submit_post` is at most 300 characters, and the `delayDays` of a sequence step cannot be negative.
 - The comment automation tools take the API's fields: `keywords` instead of `triggerKeywords`, and `dmMessage` (the DM, Instagram and Facebook only) and `commentReply` (the public reply) instead of `replyMessage`. `zernio_create_automation` requires `profileId`. `zernio_list_automations` filters by `profileId` only.
 - `zernio_create_broadcast` requires `profileId` and `platform`, and takes `tags` and `isSubscribed` instead of `audienceType` and `tag`. `zernio_list_broadcasts` takes the API's `status` values: a sent broadcast is `completed`, not `sent`.
 - `zernio_upload_media` takes `url` and `target`, the platform to prepare the file for, instead of `type` and `altText`. It returns a `url`, not a media ID.
