@@ -524,10 +524,11 @@ describe("analyticsTools", () => {
     });
 
     it("calls zernioRequest correctly", async () => {
-      await tool.handler({ accountId: "acc-123", postId: "post-1" });
+      await tool.handler({ postId: "post-1", fromDate: "2026-12-01", toDate: "2026-12-08" });
       expect(mockRequest).toHaveBeenCalledWith("GET", "/v1/analytics/post-timeline", undefined, {
-        accountId: "acc-123",
         postId: "post-1",
+        fromDate: "2026-12-01",
+        toDate: "2026-12-08",
       });
     });
   });

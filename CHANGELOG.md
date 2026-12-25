@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+### Input changes
+- The queue tools take `profileId`, and `queueId` for one queue: the API has named queues of weekly slots, not single slots with an ID. `zernio_create_queue_slot` takes `name`, `timezone` and `slots` (`[{dayOfWeek, time}]`). `zernio_update_queue_slot` takes `timezone` and `slots`, which replace the queue's whole list. `zernio_preview_queue` takes `count` instead of `days`.
+- `zernio_update_queue_slot` and `zernio_delete_queue_slot` require `queueId`. Without it the API rewrites the profile's default queue, or deletes all of its queues.
+- `zernio_validate_post` and `zernio_validate_post_content` take `platforms` (`[{platform, accountId}]`) and `mediaItems` (`[{type, url}]`) instead of `platform` and `mediaIds`. `zernio_validate_media` takes one `url` instead of `mediaIds`.
+- `zernio_get_post_timeline` drops `accountId`, which the API does not take, and gains `fromDate` / `toDate`. `zernio_validate_post_length` drops `platform`: the answer covers every platform.
+- Limits follow the API: `zernio_get_publishing_logs`, `zernio_search_reddit` and `zernio_get_reddit_feed` up to 100, `zernio_list_post_queue` up to 500.
+
+### Fixed
+- These tools called an endpoint the API does not have, so every call failed: `zernio_publish_post_now`, `zernio_approve_post`, `zernio_reject_post`, `zernio_get_post_approval_status`, `zernio_validate_post_content`, `zernio_list_post_queue`, `zernio_get_publishing_logs` (#64).
+- These sent names the API does not read, or left out ones it requires: the six queue tools, `zernio_validate_post`, `zernio_validate_post_length`, `zernio_validate_media`, `zernio_validate_subreddit`, `zernio_search_reddit` (#64).
+- The Reddit search, feed and subreddit check say that Zernio answers 503 while Reddit blocks third-party apps.
+
 ## 2.8.0 (2026-12-24)
 
 ### Input changes

@@ -35,7 +35,7 @@ describe("redditTools", () => {
       await tool.handler({ accountId: "acc-1", query: "vitest", subreddit: "javascript", limit: 10 });
       expect(mockRequest).toHaveBeenCalledWith("GET", "/v1/reddit/search", undefined, {
         accountId: "acc-1",
-        query: "vitest",
+        q: "vitest",
         subreddit: "javascript",
         limit: 10,
       });

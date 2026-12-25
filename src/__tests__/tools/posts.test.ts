@@ -99,7 +99,7 @@ describe("postTools", () => {
     it("exists with description", () => { expect(tool).toBeDefined(); expect(tool.description).toBeTruthy(); });
     it("calls zernioRequest correctly", async () => {
       await tool.handler({ postId: "post-1" });
-      expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/posts/post-1/publish");
+      expect(mockRequest).toHaveBeenCalledWith("PUT", "/v1/posts/post-1", { isDraft: false, publishNow: true });
     });
   });
 
@@ -175,8 +175,8 @@ describe("postTools", () => {
     it("exists with description", () => { expect(tool).toBeDefined(); expect(tool.description).toBeTruthy(); });
     it("calls zernioRequest correctly", async () => {
       await tool.handler({ accountId: "acc-1", limit: 20 });
-      expect(mockRequest).toHaveBeenCalledWith("GET", "/v1/posts/queue", undefined, {
-        accountId: "acc-1", limit: 20,
+      expect(mockRequest).toHaveBeenCalledWith("GET", "/v1/posts", undefined, {
+        status: "scheduled", sortBy: "scheduled-asc", accountId: "acc-1", limit: 20,
       });
     });
   });
@@ -237,7 +237,7 @@ describe("postTools", () => {
     it("exists with description", () => { expect(tool).toBeDefined(); expect(tool.description).toBeTruthy(); });
     it("calls zernioRequest correctly", async () => {
       await tool.handler({ postId: "post-1" });
-      expect(mockRequest).toHaveBeenCalledWith("GET", "/v1/posts/post-1/approval");
+      expect(mockRequest).toHaveBeenCalledWith("GET", "/v1/posts/post-1");
     });
   });
 
@@ -246,7 +246,7 @@ describe("postTools", () => {
     it("exists with description", () => { expect(tool).toBeDefined(); expect(tool.description).toBeTruthy(); });
     it("calls zernioRequest correctly", async () => {
       await tool.handler({ postId: "post-1", note: "Looks good!" });
-      expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/posts/post-1/approve", { note: "Looks good!" });
+      expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/posts/post-1/review", { decision: "approve", comment: "Looks good!" });
     });
   });
 
@@ -255,7 +255,7 @@ describe("postTools", () => {
     it("exists with description", () => { expect(tool).toBeDefined(); expect(tool.description).toBeTruthy(); });
     it("calls zernioRequest correctly", async () => {
       await tool.handler({ postId: "post-1", reason: "Needs revision" });
-      expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/posts/post-1/reject", { reason: "Needs revision" });
+      expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/posts/post-1/review", { decision: "reject", comment: "Needs revision" });
     });
   });
 
@@ -263,10 +263,9 @@ describe("postTools", () => {
     const tool = postTools.find((t) => t.name === "zernio_validate_post_content")!;
     it("exists with description", () => { expect(tool).toBeDefined(); expect(tool.description).toBeTruthy(); });
     it("calls zernioRequest correctly", async () => {
-      await tool.handler({ content: "Test post", platform: "instagram", mediaIds: ["m-1"] });
-      expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/posts/validate", {
-        content: "Test post", platform: "instagram", mediaIds: ["m-1"],
-      });
+      const post = { content: "Test post", platforms: [{ platform: "instagram" }] };
+      await tool.handler(post);
+      expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/tools/validate/post", post);
     });
   });
 
@@ -413,8 +412,8 @@ describe("postTools", () => {
     it("exists with description", () => { expect(tool).toBeDefined(); expect(tool.description).toBeTruthy(); });
     it("calls zernioRequest correctly", async () => {
       await tool.handler({ since: "2024-01-01", until: "2024-12-31", limit: 50 });
-      expect(mockRequest).toHaveBeenCalledWith("GET", "/v1/posts/logs", undefined, {
-        since: "2024-01-01", until: "2024-12-31", limit: 50,
+      expect(mockRequest).toHaveBeenCalledWith("GET", "/v1/logs", undefined, {
+        type: "publishing", days: 90, from: "2024-01-01", to: "2024-12-31", limit: 50,
       });
     });
   });

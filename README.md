@@ -120,16 +120,16 @@ Then configure Claude Desktop:
 | `zernio_create_post` | Create a new post (draft or scheduled) |
 | `zernio_update_post` | Update a draft or scheduled post |
 | `zernio_delete_post` | Delete a post |
-| `zernio_publish_post_now` | Publish a draft immediately |
+| `zernio_publish_post_now` | Publish a draft or scheduled post now |
 | `zernio_duplicate_post` | Duplicate a post as a new draft |
 | `zernio_retry_post` | Retry a failed post |
 | `zernio_edit_published_post` | Edit an already-published post |
 | `zernio_unpublish_post` | Remove a published post |
 | `zernio_update_post_metadata` | Update post tags and labels |
 | `zernio_bulk_upload_posts` | Bulk create posts through the CSV upload (rows or a local CSV, with dry run) |
-| `zernio_list_post_queue` | Get the scheduled post queue |
+| `zernio_list_post_queue` | List scheduled posts, soonest first |
 | `zernio_list_post_labels` | List all post labels/tags |
-| `zernio_get_post_approval_status` | Get post approval status |
+| `zernio_get_post_approval_status` | Get a post with its approval state |
 | `zernio_approve_post` | Approve a pending post |
 | `zernio_reject_post` | Reject a pending post |
 | `zernio_validate_post_content` | Validate content against platform rules |
@@ -153,7 +153,7 @@ Then configure Claude Desktop:
 | `zernio_get_best_times_to_post` | Optimal posting times based on engagement |
 | `zernio_get_daily_metrics` | Day-by-day impressions, reach, engagement |
 | `zernio_get_content_decay` | Post performance decay over time |
-| `zernio_get_post_timeline` | Post performance timeline (hour by hour) |
+| `zernio_get_post_timeline` | Post performance timeline (day by day) |
 | `zernio_get_posting_frequency` | Posting frequency vs engagement correlation |
 | `zernio_get_instagram_insights` | Instagram account-level insights |
 | `zernio_get_instagram_demographics` | Instagram audience demographics |
@@ -320,20 +320,20 @@ The comment actions (reply, private reply, like, hide, unhide, delete) all take 
 
 | Tool | Description |
 |------|-------------|
-| `zernio_list_queue_slots` | List scheduled time slots |
-| `zernio_create_queue_slot` | Create a queue slot |
-| `zernio_update_queue_slot` | Update a queue slot |
-| `zernio_delete_queue_slot` | Delete a queue slot |
-| `zernio_preview_queue` | Preview upcoming scheduled slots |
-| `zernio_get_next_queue_slot` | Get next available slot |
+| `zernio_list_queue_slots` | Get a profile's posting queues and their weekly slots |
+| `zernio_create_queue_slot` | Create a posting queue with weekly slots |
+| `zernio_update_queue_slot` | Replace a queue's slots, or rename, pause or reshuffle it |
+| `zernio_delete_queue_slot` | Delete one posting queue |
+| `zernio_preview_queue` | List a queue's next posting times |
+| `zernio_get_next_queue_slot` | Get a queue's next free posting time |
 
 ### Validation (4 tools)
 
 | Tool | Description |
 |------|-------------|
-| `zernio_validate_post_length` | Check post character count limits |
+| `zernio_validate_post_length` | Check a text against every platform's character limit |
 | `zernio_validate_post` | Validate post content against platform rules |
-| `zernio_validate_media` | Validate media files for a platform |
+| `zernio_validate_media` | Check a media URL against each platform's size limit |
 | `zernio_validate_subreddit` | Check if a subreddit exists |
 
 ### Connect / OAuth (17 tools)
@@ -528,7 +528,7 @@ src/
     social.ts               # 33 tools - Twitter, sequences, webhooks, tags
     validation.ts           #  4 tools - content and media validation
     whatsapp-business.ts    # 44 tools - WhatsApp Business full suite
-  __tests__/                # 667 tests across 19 test files
+  __tests__/                # 785 tests across 21 test files
 ```
 
 ### Built With

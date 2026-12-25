@@ -263,15 +263,17 @@ export const analyticsTools = [
   {
     name: "zernio_get_post_timeline",
     description:
-      "Get a post's performance over time as a timeline — see how metrics like impressions and engagement evolved hour by hour or day by day after publishing.",
+      "Get a post's metrics day by day since publishing: impressions, likes and the rest, one row per day and platform.",
     inputSchema: z.object({
-      accountId: z.string().describe("The Zernio account ID"),
-      postId: z.string().describe("The post ID to get the timeline for"),
+      postId: z.string().describe("The post ID: a Zernio post ID, an external post ID or the platform's own post ID"),
+      fromDate: z.string().optional().describe("Start of the range (ISO 8601). Default: 90 days ago"),
+      toDate: z.string().optional().describe("End of the range (ISO 8601). Default: now"),
     }),
-    handler: async (args: { accountId: string; postId: string }) => {
+    handler: async (args: { postId: string; fromDate?: string; toDate?: string }) => {
       return zernioRequest("GET", "/v1/analytics/post-timeline", undefined, {
-        accountId: args.accountId,
         postId: args.postId,
+        fromDate: args.fromDate,
+        toDate: args.toDate,
       });
     },
   },

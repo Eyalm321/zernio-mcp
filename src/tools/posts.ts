@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { basename, extname } from "node:path";
 import { zernioRequest, zernioMultipart } from "../client.js";
 import { apiPath } from "../path.js";
+import { validatePost, validatePostInput } from "./validation.js";
 
 const MIME_TYPES: Record<string, string> = {
   ".jpg": "image/jpeg",
@@ -224,12 +225,13 @@ export const postTools = [
   },
   {
     name: "zernio_publish_post_now",
-    description: "Publish a draft post immediately instead of waiting for its scheduled time.",
+    description: "Publish an existing post now: a draft, or a scheduled post ahead of its time. Its text, media and targets stay as they are.",
     inputSchema: z.object({
       postId: z.string().describe("The post ID to publish now"),
     }),
     handler: async (args: { postId: string }) => {
-      return zernioRequest("POST", apiPath`/v1/posts/${args.postId}/publish`);
+      // Without isDraft: false a draft stays a draft, whatever publishNow says.
+      return zernioRequest("PUT", apiPath`/v1/posts/${args.postId}`, { isDraft: false, publishNow: true });
     },
   },
   {
@@ -286,13 +288,18 @@ export const postTools = [
   },
   {
     name: "zernio_list_post_queue",
-    description: "Get the scheduled post queue showing upcoming posts in chronological order.",
+    description: "List the scheduled posts, soonest first.",
     inputSchema: z.object({
       accountId: z.string().optional().describe("Filter by account ID"),
-      limit: z.number().optional().describe("Max posts to return"),
+      limit: z.number().int().min(1).max(500).optional().describe("Max posts to return (up to 500)"),
     }),
     handler: async (args: { accountId?: string; limit?: number }) => {
-      return zernioRequest("GET", "/v1/posts/queue", undefined, { accountId: args.accountId, limit: args.limit });
+      return zernioRequest("GET", "/v1/posts", undefined, {
+        status: "scheduled",
+        sortBy: "scheduled-asc",
+        accountId: args.accountId,
+        limit: args.limit,
+      });
     },
   },
   {
@@ -349,47 +356,42 @@ export const postTools = [
   },
   {
     name: "zernio_get_post_approval_status",
-    description: "Get the approval status of a post (pending, approved, rejected) for team workflows.",
+    description:
+      "Get a post with its approval state. status is pending_approval while it waits for a review; an approved post reads scheduled (later published), a rejected one draft. A reviewer's comment is in metadata.review.comment.",
     inputSchema: z.object({
       postId: z.string().describe("The post ID"),
     }),
     handler: async (args: { postId: string }) => {
-      return zernioRequest("GET", apiPath`/v1/posts/${args.postId}/approval`);
+      return zernioRequest("GET", apiPath`/v1/posts/${args.postId}`);
     },
   },
   {
     name: "zernio_approve_post",
-    description: "Approve a post that is pending review in a team workflow.",
+    description: "Approve a post whose status is pending_approval. It is scheduled for its scheduledFor time; if that time has passed, it publishes within a couple of minutes.",
     inputSchema: z.object({
       postId: z.string().describe("The post ID to approve"),
-      note: z.string().optional().describe("Optional approval note"),
+      note: z.string().optional().describe("Optional note for the post's author"),
     }),
     handler: async (args: { postId: string; note?: string }) => {
-      return zernioRequest("POST", apiPath`/v1/posts/${args.postId}/approve`, { note: args.note });
+      return zernioRequest("POST", apiPath`/v1/posts/${args.postId}/review`, { decision: "approve", comment: args.note });
     },
   },
   {
     name: "zernio_reject_post",
-    description: "Reject a post that is pending review in a team workflow.",
+    description: "Reject a post whose status is pending_approval. It goes back to draft.",
     inputSchema: z.object({
       postId: z.string().describe("The post ID to reject"),
-      reason: z.string().optional().describe("Reason for rejection"),
+      reason: z.string().optional().describe("Optional note for the post's author, for example what to change"),
     }),
     handler: async (args: { postId: string; reason?: string }) => {
-      return zernioRequest("POST", apiPath`/v1/posts/${args.postId}/reject`, { reason: args.reason });
+      return zernioRequest("POST", apiPath`/v1/posts/${args.postId}/review`, { decision: "reject", comment: args.reason });
     },
   },
   {
     name: "zernio_validate_post_content",
-    description: "Validate post content against platform rules before publishing.",
-    inputSchema: z.object({
-      content: z.string().describe("The post content to validate"),
-      platform: z.string().describe("The target platform: facebook, instagram, twitter, linkedin, etc."),
-      mediaIds: z.array(z.string()).optional().describe("Media IDs to include in validation"),
-    }),
-    handler: async (args: { content: string; platform: string; mediaIds?: string[] }) => {
-      return zernioRequest("POST", "/v1/posts/validate", { content: args.content, platform: args.platform, mediaIds: args.mediaIds });
-    },
+    description: "Check a post against each target platform's rules without publishing it. The same check as zernio_validate_post.",
+    inputSchema: validatePostInput,
+    handler: validatePost,
   },
   {
     name: "zernio_bulk_upload_posts",
@@ -492,14 +494,21 @@ export const postTools = [
   },
   {
     name: "zernio_get_publishing_logs",
-    description: "Get publishing logs across all posts -- a global view of publishing activity.",
+    description: "Get publishing logs across all posts. Zernio keeps logs for 90 days.",
     inputSchema: z.object({
-      since: z.string().optional().describe("Start date filter (ISO format)"),
-      until: z.string().optional().describe("End date filter (ISO format)"),
-      limit: z.number().optional().describe("Max log entries to return"),
+      since: z.string().optional().describe("Start of the range (ISO 8601)"),
+      until: z.string().optional().describe("End of the range (ISO 8601)"),
+      limit: z.number().int().min(1).max(100).optional().describe("Max log entries to return (up to 100)"),
     }),
     handler: async (args: { since?: string; until?: string; limit?: number }) => {
-      return zernioRequest("GET", "/v1/posts/logs", undefined, { since: args.since, until: args.until, limit: args.limit });
+      return zernioRequest("GET", "/v1/logs", undefined, {
+        type: "publishing",
+        // from only narrows the days window, so ask for the widest one.
+        days: args.since ? 90 : undefined,
+        from: args.since,
+        to: args.until,
+        limit: args.limit,
+      });
     },
   },
   {
