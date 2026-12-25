@@ -116,10 +116,8 @@ describe("profileTools", () => {
     const tool = profileTools.find((t) => t.name === "zernio_get_usage_stats")!;
     it("exists with description", () => { expect(tool).toBeDefined(); expect(tool.description).toBeTruthy(); });
     it("calls zernioRequest correctly", async () => {
-      await tool.handler({ dateFrom: "2024-01-01", dateTo: "2024-12-31" });
-      expect(mockRequest).toHaveBeenCalledWith("GET", "/v1/usage", undefined, {
-        dateFrom: "2024-01-01", dateTo: "2024-12-31",
-      });
+      await tool.handler({} as any);
+      expect(mockRequest).toHaveBeenCalledWith("GET", "/v1/usage");
     });
   });
 

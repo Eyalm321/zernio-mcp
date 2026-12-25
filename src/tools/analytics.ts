@@ -11,8 +11,8 @@ export const analyticsTools = [
       accountId: z.string().describe("The Zernio account ID"),
       postId: z.string().optional().describe("Specific post ID to get analytics for"),
       platform: z.string().optional().describe("Filter by platform"),
-      dateFrom: z.string().optional().describe("Start date (ISO format, e.g. 2024-01-01)"),
-      dateTo: z.string().optional().describe("End date (ISO format)"),
+      dateFrom: z.string().optional().describe("First day, YYYY-MM-DD"),
+      dateTo: z.string().optional().describe("Last day, YYYY-MM-DD"),
     }),
     handler: async (args: {
       accountId: string;
@@ -25,8 +25,8 @@ export const analyticsTools = [
         accountId: args.accountId,
         postId: args.postId,
         platform: args.platform,
-        dateFrom: args.dateFrom,
-        dateTo: args.dateTo,
+        fromDate: args.dateFrom,
+        toDate: args.dateTo,
       });
     },
   },
@@ -36,14 +36,14 @@ export const analyticsTools = [
       "Get follower growth stats for a connected account — total followers, gained/lost over time, and growth rate.",
     inputSchema: z.object({
       accountId: z.string().describe("The Zernio account ID"),
-      dateFrom: z.string().optional().describe("Start date (ISO format)"),
-      dateTo: z.string().optional().describe("End date (ISO format)"),
+      dateFrom: z.string().optional().describe("First day, YYYY-MM-DD"),
+      dateTo: z.string().optional().describe("Last day, YYYY-MM-DD"),
     }),
     handler: async (args: { accountId: string; dateFrom?: string; dateTo?: string }) => {
       return zernioRequest("GET", "/v1/accounts/follower-stats", undefined, {
         accountIds: args.accountId,
-        dateFrom: args.dateFrom,
-        dateTo: args.dateTo,
+        fromDate: args.dateFrom,
+        toDate: args.dateTo,
       });
     },
   },
@@ -71,8 +71,8 @@ export const analyticsTools = [
       "Get day-by-day account metrics — impressions, reach, engagement rate, new followers, and profile visits.",
     inputSchema: z.object({
       accountId: z.string().describe("The Zernio account ID"),
-      dateFrom: z.string().optional().describe("Start date (ISO format)"),
-      dateTo: z.string().optional().describe("End date (ISO format)"),
+      dateFrom: z.string().optional().describe("First day, YYYY-MM-DD"),
+      dateTo: z.string().optional().describe("Last day, YYYY-MM-DD"),
       platform: z.string().optional().describe("Filter by platform"),
     }),
     handler: async (args: {
@@ -83,8 +83,8 @@ export const analyticsTools = [
     }) => {
       return zernioRequest("GET", "/v1/analytics/daily-metrics", undefined, {
         accountId: args.accountId,
-        dateFrom: args.dateFrom,
-        dateTo: args.dateTo,
+        fromDate: args.dateFrom,
+        toDate: args.dateTo,
         platform: args.platform,
       });
     },
@@ -92,15 +92,13 @@ export const analyticsTools = [
   {
     name: "zernio_get_content_decay",
     description:
-      "Track how post performance decays over time — see how reach and engagement drop off after publishing.",
+      "Track how an account's post performance decays over time — the share of total engagement its posts reach by each age after publishing. For one post, use zernio_get_post_timeline.",
     inputSchema: z.object({
       accountId: z.string().describe("The Zernio account ID"),
-      postId: z.string().optional().describe("Specific post ID to analyze"),
     }),
-    handler: async (args: { accountId: string; postId?: string }) => {
+    handler: async (args: { accountId: string }) => {
       return zernioRequest("GET", "/v1/analytics/content-decay", undefined, {
         accountId: args.accountId,
-        postId: args.postId,
       });
     },
   },
@@ -110,14 +108,14 @@ export const analyticsTools = [
       "Get Instagram-specific account insights including reach, impressions, profile visits, website clicks, and follower demographics.",
     inputSchema: z.object({
       accountId: z.string().describe("The Zernio Instagram account ID"),
-      dateFrom: z.string().optional().describe("Start date (ISO format)"),
-      dateTo: z.string().optional().describe("End date (ISO format)"),
+      dateFrom: z.string().optional().describe("First day, YYYY-MM-DD"),
+      dateTo: z.string().optional().describe("Last day, YYYY-MM-DD"),
     }),
     handler: async (args: { accountId: string; dateFrom?: string; dateTo?: string }) => {
       return zernioRequest("GET", "/v1/analytics/instagram/account-insights", undefined, {
         accountId: args.accountId,
-        dateFrom: args.dateFrom,
-        dateTo: args.dateTo,
+        fromDate: args.dateFrom,
+        toDate: args.dateTo,
       });
     },
   },
@@ -137,11 +135,11 @@ export const analyticsTools = [
   {
     name: "zernio_get_google_business_performance",
     description:
-      "Get Google Business Profile performance metrics — searches, views, direction requests, calls, and website clicks.",
+      "Get Google Business Profile performance metrics — searches, views, direction requests, calls, and website clicks. One call covers one listing: the location selected on that account. Default range: the last 30 days.",
     inputSchema: z.object({
       accountId: z.string().describe("The Zernio Google Business account ID"),
-      dateFrom: z.string().optional().describe("Start date (ISO format)"),
-      dateTo: z.string().optional().describe("End date (ISO format)"),
+      dateFrom: z.string().optional().describe("First day, YYYY-MM-DD"),
+      dateTo: z.string().optional().describe("Last day, YYYY-MM-DD"),
     }),
     handler: async (args: { accountId: string; dateFrom?: string; dateTo?: string }) => {
       return zernioRequest(
@@ -150,8 +148,8 @@ export const analyticsTools = [
         undefined,
         {
           accountId: args.accountId,
-          dateFrom: args.dateFrom,
-          dateTo: args.dateTo,
+          fromDate: args.dateFrom,
+          toDate: args.dateTo,
         }
       );
     },
@@ -159,11 +157,11 @@ export const analyticsTools = [
   {
     name: "zernio_get_google_business_keywords",
     description:
-      "Get the search keywords people use to find your Google Business Profile.",
+      "Get the search keywords people use to find your Google Business Profile, by whole month. One call covers one listing: the location selected on that account. Default range: the last 3 months.",
     inputSchema: z.object({
       accountId: z.string().describe("The Zernio Google Business account ID"),
-      dateFrom: z.string().optional().describe("Start date (ISO format)"),
-      dateTo: z.string().optional().describe("End date (ISO format)"),
+      dateFrom: z.string().optional().describe("First month, YYYY-MM (a full date counts as its month)"),
+      dateTo: z.string().optional().describe("Last month, YYYY-MM (a full date counts as its month)"),
     }),
     handler: async (args: { accountId: string; dateFrom?: string; dateTo?: string }) => {
       return zernioRequest(
@@ -172,8 +170,8 @@ export const analyticsTools = [
         undefined,
         {
           accountId: args.accountId,
-          dateFrom: args.dateFrom,
-          dateTo: args.dateTo,
+          startMonth: args.dateFrom?.slice(0, 7),
+          endMonth: args.dateTo?.slice(0, 7),
         }
       );
     },
@@ -185,15 +183,15 @@ export const analyticsTools = [
     inputSchema: z.object({
       accountId: z.string().describe("The Zernio YouTube account ID"),
       videoId: z.string().describe("The YouTube video ID to get daily views for"),
-      dateFrom: z.string().optional().describe("Start date (ISO format)"),
-      dateTo: z.string().optional().describe("End date (ISO format)"),
+      dateFrom: z.string().optional().describe("First day, YYYY-MM-DD"),
+      dateTo: z.string().optional().describe("Last day, YYYY-MM-DD"),
     }),
     handler: async (args: { accountId: string; videoId: string; dateFrom?: string; dateTo?: string }) => {
       return zernioRequest("GET", "/v1/analytics/youtube/daily-views", undefined, {
         accountId: args.accountId,
         videoId: args.videoId,
-        dateFrom: args.dateFrom,
-        dateTo: args.dateTo,
+        fromDate: args.dateFrom,
+        toDate: args.dateTo,
       });
     },
   },
@@ -203,14 +201,14 @@ export const analyticsTools = [
       "Get YouTube audience demographics — age groups, gender split, and top countries of your viewers.",
     inputSchema: z.object({
       accountId: z.string().describe("The Zernio YouTube account ID"),
-      dateFrom: z.string().optional().describe("Start date (ISO format)"),
-      dateTo: z.string().optional().describe("End date (ISO format)"),
+      dateFrom: z.string().optional().describe("First day, YYYY-MM-DD"),
+      dateTo: z.string().optional().describe("Last day, YYYY-MM-DD"),
     }),
     handler: async (args: { accountId: string; dateFrom?: string; dateTo?: string }) => {
       return zernioRequest("GET", "/v1/analytics/youtube/demographics", undefined, {
         accountId: args.accountId,
-        dateFrom: args.dateFrom,
-        dateTo: args.dateTo,
+        fromDate: args.dateFrom,
+        toDate: args.dateTo,
       });
     },
   },
@@ -220,43 +218,45 @@ export const analyticsTools = [
       "Get LinkedIn account-level aggregate analytics — impressions, clicks, engagement rate, and follower growth.",
     inputSchema: z.object({
       accountId: z.string().describe("The Zernio LinkedIn account ID"),
-      dateFrom: z.string().optional().describe("Start date (ISO format)"),
-      dateTo: z.string().optional().describe("End date (ISO format)"),
+      dateFrom: z.string().optional().describe("First day, YYYY-MM-DD"),
+      dateTo: z.string().optional().describe("Last day, YYYY-MM-DD"),
     }),
     handler: async (args: { accountId: string; dateFrom?: string; dateTo?: string }) => {
       return zernioRequest("GET", apiPath`/v1/accounts/${args.accountId}/linkedin-aggregate-analytics`, undefined, {
-        dateFrom: args.dateFrom,
-        dateTo: args.dateTo,
+        fromDate: args.dateFrom,
+        toDate: args.dateTo,
       });
     },
   },
   {
     name: "zernio_get_linkedin_post_analytics",
     description:
-      "Get LinkedIn post-level analytics — impressions, clicks, likes, comments, shares, and engagement per post.",
+      "Get the analytics of one LinkedIn post by its URN — impressions, clicks, likes, comments, shares, and engagement. Works for personal and organization accounts.",
     inputSchema: z.object({
       accountId: z.string().describe("The Zernio LinkedIn account ID"),
-      dateFrom: z.string().optional().describe("Start date (ISO format)"),
-      dateTo: z.string().optional().describe("End date (ISO format)"),
+      urn: z.string().describe("The LinkedIn post URN, e.g. urn:li:share:123 or urn:li:ugcPost:123"),
     }),
-    handler: async (args: { accountId: string; dateFrom?: string; dateTo?: string }) => {
+    handler: async (args: { accountId: string; urn: string }) => {
       return zernioRequest("GET", apiPath`/v1/accounts/${args.accountId}/linkedin-post-analytics`, undefined, {
-        dateFrom: args.dateFrom,
-        dateTo: args.dateTo,
+        urn: args.urn,
       });
     },
   },
   {
     name: "zernio_get_linkedin_post_reactions",
     description:
-      "Get reactions breakdown for LinkedIn posts — like, celebrate, support, love, insightful, curious counts.",
+      "Get the reactions on one LinkedIn post by its URN — who reacted (name, headline, profile URL) and the reaction type. Organization page accounts only: LinkedIn does not share reactions on personal profiles.",
     inputSchema: z.object({
-      accountId: z.string().describe("The Zernio LinkedIn account ID"),
-      postId: z.string().optional().describe("Specific post ID to get reactions for"),
+      accountId: z.string().describe("The Zernio LinkedIn organization account ID"),
+      urn: z.string().describe("The LinkedIn post URN: urn:li:share:, urn:li:ugcPost: or urn:li:activity: plus its number"),
+      limit: z.number().int().min(1).optional().describe("Reactions per page"),
+      cursor: z.string().optional().describe("Cursor from the previous page"),
     }),
-    handler: async (args: { accountId: string; postId?: string }) => {
+    handler: async (args: { accountId: string; urn: string; limit?: number; cursor?: string }) => {
       return zernioRequest("GET", apiPath`/v1/accounts/${args.accountId}/linkedin-post-reactions`, undefined, {
-        postId: args.postId,
+        urn: args.urn,
+        limit: args.limit,
+        cursor: args.cursor,
       });
     },
   },
@@ -278,17 +278,13 @@ export const analyticsTools = [
   {
     name: "zernio_get_posting_frequency",
     description:
-      "Get posting frequency stats for an account — how often you post per day/week/month and how it correlates with engagement.",
+      "Get posting frequency stats for an account — how often you post per day/week/month and how it correlates with engagement. Covers all synced posts: the API takes no date range.",
     inputSchema: z.object({
       accountId: z.string().describe("The Zernio account ID"),
-      dateFrom: z.string().optional().describe("Start date (ISO format)"),
-      dateTo: z.string().optional().describe("End date (ISO format)"),
     }),
-    handler: async (args: { accountId: string; dateFrom?: string; dateTo?: string }) => {
+    handler: async (args: { accountId: string }) => {
       return zernioRequest("GET", "/v1/analytics/posting-frequency", undefined, {
         accountId: args.accountId,
-        dateFrom: args.dateFrom,
-        dateTo: args.dateTo,
       });
     },
   },

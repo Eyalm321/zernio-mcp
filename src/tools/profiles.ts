@@ -95,13 +95,10 @@ export const profileTools = [
   },
   {
     name: "zernio_get_usage_stats",
-    description: "Get usage statistics for the workspace: posts published, messages sent, contacts, etc.",
-    inputSchema: z.object({
-      dateFrom: z.string().optional().describe("Start date for usage stats (ISO format)"),
-      dateTo: z.string().optional().describe("End date for usage stats (ISO format)"),
-    }),
-    handler: async (args: { dateFrom?: string; dateTo?: string }) => {
-      return zernioRequest("GET", "/v1/usage", undefined, { dateFrom: args.dateFrom, dateTo: args.dateTo });
+    description: "Get usage statistics for the workspace: posts published, messages sent, contacts, etc. Covers the current billing period: the API takes no date range here.",
+    inputSchema: z.object({}),
+    handler: async () => {
+      return zernioRequest("GET", "/v1/usage");
     },
   },
   // Zernio Profiles (brand/project containers)

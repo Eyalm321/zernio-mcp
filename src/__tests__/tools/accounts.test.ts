@@ -120,13 +120,13 @@ describe("accountTools", () => {
     });
 
     it("calls zernioRequest correctly", async () => {
-      await tool.handler({ accountId: "acc-123", dateFrom: "2024-01-01", dateTo: "2024-12-31" });
-      expect(mockRequest).toHaveBeenCalledWith("GET", "/v1/accounts/acc-123/linkedin-mentions", undefined, { dateFrom: "2024-01-01", dateTo: "2024-12-31" });
+      await tool.handler({ accountId: "acc-123", url: "linkedin.com/in/example" });
+      expect(mockRequest).toHaveBeenCalledWith("GET", "/v1/accounts/acc-123/linkedin-mentions", undefined, { url: "linkedin.com/in/example" });
     });
 
-    it("calls zernioRequest correctly without optional params", async () => {
-      await tool.handler({ accountId: "acc-456" });
-      expect(mockRequest).toHaveBeenCalledWith("GET", "/v1/accounts/acc-456/linkedin-mentions", undefined, { dateFrom: undefined, dateTo: undefined });
+    it("requires url", () => {
+      expect(tool.inputSchema.safeParse({ accountId: "acc-123" }).success).toBe(false);
+      expect(tool.inputSchema.safeParse({ accountId: "acc-123", url: "linkedin.com/in/example" }).success).toBe(true);
     });
   });
 
