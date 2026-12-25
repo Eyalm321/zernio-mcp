@@ -29,6 +29,27 @@ function requireWebhookId(webhookId: string): string {
   return webhookId;
 }
 
+// Deliveries can hold private messages. The API itself accepts any valid URL.
+const webhookUrl = z.string().regex(/^\s*https:\/\//i, "The webhook URL must start with https://");
+
+type Webhook = { secret?: string; customHeaders?: Record<string, string>; [field: string]: unknown };
+
+// The API returns the signing secret to owner and admin keys, and a header value can be a login token. A tool's
+// answer goes to the model, so it says only what is set. Without a secret in the answer nothing is said about
+// one: the API also leaves it out for other team members.
+function withoutSecrets({ secret, customHeaders, ...webhook }: Webhook) {
+  return {
+    ...webhook,
+    ...(secret ? { hasSecret: true } : {}),
+    ...(customHeaders ? { customHeaderNames: Object.keys(customHeaders) } : {}),
+  };
+}
+
+async function changeWebhook(method: "POST" | "PUT", body: Record<string, unknown>) {
+  const answer = await zernioRequest<{ webhook?: Webhook }>(method, "/v1/webhooks/settings", body);
+  return answer.webhook ? { ...answer, webhook: withoutSecrets(answer.webhook) } : answer;
+}
+
 // The API has no endpoint for one tag, only the contact's whole list. An answer without the contact is
 // refused: writing a list built from it would drop the tags the contact has.
 async function contactTags(contactId: string): Promise<string[]> {
@@ -227,10 +248,11 @@ export const socialTools = [
   // Webhooks
   {
     name: "zernio_list_webhooks",
-    description: "List all configured webhooks for receiving Zernio event notifications.",
+    description: "List all configured webhooks for receiving Zernio event notifications. Signing secrets and custom header values are left out.",
     inputSchema: z.object({}),
     handler: async (_args: Record<string, never>) => {
-      return zernioRequest("GET", "/v1/webhooks/settings");
+      const answer = await zernioRequest<{ webhooks?: Webhook[] }>("GET", "/v1/webhooks/settings");
+      return answer.webhooks ? { ...answer, webhooks: answer.webhooks.map(withoutSecrets) } : answer;
     },
   },
   {
@@ -238,12 +260,12 @@ export const socialTools = [
     description: "Create a new webhook to receive real-time event notifications from Zernio.",
     inputSchema: z.object({
       name: z.string().min(1).max(50).describe("A name for the webhook (up to 50 characters)"),
-      url: z.string().describe("The HTTPS URL to send webhook events to"),
+      url: webhookUrl.describe("The HTTPS URL to send webhook events to"),
       events: z.array(z.string()).min(1).describe("Event types to subscribe to (e.g. 'message.received', 'comment.received', 'post.published')"),
       secret: z.string().optional().describe("Secret key for webhook signature verification"),
     }),
     handler: async (args: { name: string; url: string; events: string[]; secret?: string }) => {
-      return zernioRequest("POST", "/v1/webhooks/settings", {
+      return changeWebhook("POST", {
         name: args.name,
         url: args.url,
         events: args.events,
@@ -407,13 +429,13 @@ export const socialTools = [
     inputSchema: z.object({
       webhookId: z.string().min(1).describe("The webhook ID to update (see zernio_list_webhooks)"),
       name: z.string().min(1).max(50).optional().describe("Updated name (up to 50 characters)"),
-      url: z.string().optional().describe("Updated webhook URL"),
+      url: webhookUrl.optional().describe("Updated webhook URL (HTTPS)"),
       events: z.array(z.string()).min(1).optional().describe("Updated list of event types to subscribe to"),
       secret: z.string().optional().describe("Updated secret key for signature verification"),
       isActive: z.boolean().optional().describe("Switch delivery on or off"),
     }),
     handler: async (args: { webhookId: string; name?: string; url?: string; events?: string[]; secret?: string; isActive?: boolean }) => {
-      return zernioRequest("PUT", "/v1/webhooks/settings", {
+      return changeWebhook("PUT", {
         webhookId: requireWebhookId(args.webhookId),
         name: args.name,
         url: args.url,

@@ -528,7 +528,7 @@ src/
     social.ts               # 33 tools - Twitter, sequences, webhooks, tags
     validation.ts           #  4 tools - content and media validation
     whatsapp-business.ts    # 44 tools - WhatsApp Business full suite
-  __tests__/                # 795 tests across 21 test files
+  __tests__/                # 801 tests across 21 test files
 ```
 
 ### Built With

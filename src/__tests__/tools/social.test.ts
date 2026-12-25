@@ -178,12 +178,31 @@ describe("socialTools", () => {
   });
 
   // Webhooks
+  const apiWebhook = {
+    _id: "wh-1", name: "My hook", url: "https://example.com/hook", isActive: true,
+    secret: "made-up-signing-value", customHeaders: { "X-Custom": "made-up-header-value" },
+  };
+  const shownWebhook = {
+    _id: "wh-1", name: "My hook", url: "https://example.com/hook", isActive: true,
+    hasSecret: true, customHeaderNames: ["X-Custom"],
+  };
+
   describe("zernio_list_webhooks", () => {
     const tool = socialTools.find((t) => t.name === "zernio_list_webhooks")!;
     it("exists with description", () => { expect(tool).toBeDefined(); expect(tool.description).toBeTruthy(); });
     it("calls zernioRequest correctly", async () => {
       await tool.handler({} as any);
       expect(mockRequest).toHaveBeenCalledWith("GET", "/v1/webhooks/settings");
+    });
+    it("leaves out the signing secret and the header values of every webhook", async () => {
+      mockRequest.mockResolvedValueOnce({ webhooks: [apiWebhook, { ...apiWebhook, _id: "wh-2" }] });
+      const result = await tool.handler({} as any);
+      expect(result).toEqual({ webhooks: [shownWebhook, { ...shownWebhook, _id: "wh-2" }] });
+      expect(JSON.stringify(result)).not.toContain("made-up");
+    });
+    it("says nothing about a secret the API did not return", async () => {
+      mockRequest.mockResolvedValueOnce({ webhooks: [{ _id: "wh-1", name: "My hook" }] });
+      expect(await tool.handler({} as any)).toEqual({ webhooks: [{ _id: "wh-1", name: "My hook" }] });
     });
   });
 
@@ -195,6 +214,17 @@ describe("socialTools", () => {
       expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/webhooks/settings", {
         name: "My hook", url: "https://example.com/hook", events: ["message.received"], secret: "s3cret",
       });
+    });
+    it("leaves the signing secret and the header values out of the answer", async () => {
+      mockRequest.mockResolvedValueOnce({ success: true, webhook: apiWebhook });
+      const result = await tool.handler({ name: "My hook", url: "https://example.com/hook", events: ["message.received"] });
+      expect(result).toEqual({ success: true, webhook: shownWebhook });
+      expect(JSON.stringify(result)).not.toContain("made-up");
+    });
+    it("takes only an https URL", () => {
+      const input = { name: "My hook", events: ["message.received"] };
+      expect(tool.inputSchema.safeParse({ ...input, url: "https://example.com/hook" }).success).toBe(true);
+      expect(tool.inputSchema.safeParse({ ...input, url: "http://example.com/hook" }).success).toBe(false);
     });
   });
 
@@ -362,6 +392,16 @@ describe("socialTools", () => {
       expect(mockRequest).toHaveBeenCalledWith("PUT", "/v1/webhooks/settings", {
         webhookId: "wh-1", url: "https://example.com/hook2", events: ["comment.received"], isActive: false,
       });
+    });
+    it("leaves the signing secret and the header values out of the answer", async () => {
+      mockRequest.mockResolvedValueOnce({ success: true, webhook: apiWebhook });
+      const result = await tool.handler({ webhookId: "wh-1", name: "My hook" });
+      expect(result).toEqual({ success: true, webhook: shownWebhook });
+      expect(JSON.stringify(result)).not.toContain("made-up");
+    });
+    it("takes only an https URL", () => {
+      expect(tool.inputSchema.safeParse({ webhookId: "wh-1", url: "https://example.com/hook" }).success).toBe(true);
+      expect(tool.inputSchema.safeParse({ webhookId: "wh-1", url: "http://example.com/hook" }).success).toBe(false);
     });
     it("refuses a call that names no webhook", async () => {
       await expect(tool.handler({ webhookId: "", name: "x" })).rejects.toThrow("webhookId is required");

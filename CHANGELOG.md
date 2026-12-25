@@ -10,7 +10,8 @@
 - Limits follow the API: `zernio_get_publishing_logs`, `zernio_search_reddit` and `zernio_get_reddit_feed` up to 100, `zernio_list_post_queue` up to 500.
 - `zernio_create_contact`, `zernio_bulk_create_contacts`, `zernio_create_custom_field` and `zernio_create_sequence` require `profileId`; `zernio_create_sequence` also requires `platform`. A custom field's `type` is one of `text`, `number`, `date`, `boolean`, `select`, and `select` needs `options`.
 - `phone` is gone from the three contact tools: the API has no such field. A phone number is a channel of the contact: `zernio_create_contact` takes `accountId`, `platform` and `platformIdentifier` for one, `zernio_bulk_create_contacts` takes `accountId` and a `platformIdentifier` per contact. All three gain `company`.
-- `zernio_create_webhook` requires `name`. `zernio_update_webhook` and `zernio_test_webhook` require `webhookId`; the test takes one optional `event` instead of `events`. `zernio_get_webhook_logs` takes `success` or `failed` as `status`, and a `limit` up to 100.
+- `zernio_create_webhook` requires `name`. `zernio_update_webhook` and `zernio_test_webhook` require `webhookId`; the test takes one optional `event` instead of `events`. `zernio_get_webhook_logs` takes `success` or `failed` as `status`, and a `limit` up to 100. Create and update take only an `https://` URL.
+- The webhook list, create and update tools leave the signing secret and the custom header values out of their answer. It has `hasSecret` and `customHeaderNames` instead.
 - `zernio_list_sequences` drops `accountId`, which the API does not take, and gains `profileId`, `status`, `limit` and `offset`.
 - `zernio_list_contact_tags` returns `{tags: [...]}`.
 
