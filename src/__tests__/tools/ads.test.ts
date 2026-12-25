@@ -275,12 +275,12 @@ describe("adsTools", () => {
 
     it("calls zernioRequest correctly", async () => {
       await tool.handler({ adId: "ad-99", dateFrom: "2024-01-01", dateTo: "2024-03-31" });
-      expect(mockRequest).toHaveBeenCalledWith("GET", "/v1/ads/ad-99/analytics", undefined, { dateFrom: "2024-01-01", dateTo: "2024-03-31" });
+      expect(mockRequest).toHaveBeenCalledWith("GET", "/v1/ads/ad-99/analytics", undefined, { fromDate: "2024-01-01", toDate: "2024-03-31" });
     });
 
     it("calls zernioRequest correctly without optional params", async () => {
       await tool.handler({ adId: "ad-99" });
-      expect(mockRequest).toHaveBeenCalledWith("GET", "/v1/ads/ad-99/analytics", undefined, { dateFrom: undefined, dateTo: undefined });
+      expect(mockRequest).toHaveBeenCalledWith("GET", "/v1/ads/ad-99/analytics", undefined, { fromDate: undefined, toDate: undefined });
     });
   });
 

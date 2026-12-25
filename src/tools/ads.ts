@@ -98,11 +98,11 @@ export const adsTools = [
     description: "Get performance analytics for a specific ad — impressions, clicks, CTR, spend, conversions, and ROAS.",
     inputSchema: z.object({
       adId: z.string().describe("The ad ID"),
-      dateFrom: z.string().optional().describe("Start date (ISO format)"),
-      dateTo: z.string().optional().describe("End date (ISO format)"),
+      dateFrom: z.string().optional().describe("First day, YYYY-MM-DD"),
+      dateTo: z.string().optional().describe("Last day, YYYY-MM-DD"),
     }),
     handler: async (args: { adId: string; dateFrom?: string; dateTo?: string }) => {
-      return zernioRequest("GET", apiPath`/v1/ads/${args.adId}/analytics`, undefined, { dateFrom: args.dateFrom, dateTo: args.dateTo });
+      return zernioRequest("GET", apiPath`/v1/ads/${args.adId}/analytics`, undefined, { fromDate: args.dateFrom, toDate: args.dateTo });
     },
   },
   {
