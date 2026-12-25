@@ -172,22 +172,22 @@ Then configure Claude Desktop:
 | `zernio_list_ad_accounts` | List connected ad accounts |
 | `zernio_get_ads_tree` | Get full campaign/ad-set/ad hierarchy |
 | `zernio_list_campaigns` | List ad campaigns |
-| `zernio_create_campaign` | Create a new campaign |
+| `zernio_create_campaign` | Create an empty campaign, paused |
 | `zernio_update_campaign_status` | Pause or resume a campaign |
 | `zernio_list_ads` | List ads across campaigns |
 | `zernio_get_ad` | Get ad details |
 | `zernio_get_ad_analytics` | Get ad performance metrics |
-| `zernio_create_ad` | Create a standalone ad with custom creative |
+| `zernio_create_ad` | Create a standalone ad with custom creative (spends money: live unless `status` is `PAUSED`) |
 | `zernio_update_ad` | Update ad (pause, budget, name) |
 | `zernio_delete_ad` | Cancel an ad |
-| `zernio_boost_post` | Boost an existing post as a paid ad |
+| `zernio_boost_post` | Boost a published post as a paid ad (spends money when `status` is `ACTIVE`) |
 | `zernio_sync_ads` | Sync ads from platform ad managers |
-| `zernio_list_audiences` | List custom audiences |
-| `zernio_create_audience` | Create a custom audience |
+| `zernio_list_audiences` | List the custom audiences of an ad account |
+| `zernio_create_audience` | Create a customer list, website, lookalike or Meta engagement audience |
 | `zernio_get_audience` | Get audience details |
 | `zernio_delete_audience` | Delete a custom audience |
 | `zernio_add_audience_users` | Add users to an audience |
-| `zernio_get_ad_interests` | Browse targeting interests |
+| `zernio_get_ad_interests` | Search targeting interests |
 
 ### Messages / DMs (10 tools)
 
