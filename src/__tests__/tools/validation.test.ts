@@ -50,6 +50,11 @@ describe("validationTools", () => {
       await (tool.handler as any)(post);
       expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/tools/validate/post", post);
     });
+
+    it("needs at least one platform", () => {
+      expect(tool.inputSchema.safeParse({ platforms: [{ platform: "instagram" }] }).success).toBe(true);
+      expect(tool.inputSchema.safeParse({ platforms: [] }).success).toBe(false);
+    });
   });
 
   describe("zernio_validate_media", () => {

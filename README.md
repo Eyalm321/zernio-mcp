@@ -125,7 +125,7 @@ Then configure Claude Desktop:
 | `zernio_retry_post` | Retry a failed post |
 | `zernio_edit_published_post` | Edit an already-published post |
 | `zernio_unpublish_post` | Remove a published post |
-| `zernio_update_post_metadata` | Update post tags and labels |
+| `zernio_update_post_metadata` | Change a published YouTube video's details, or a Facebook video's cover |
 | `zernio_bulk_upload_posts` | Bulk create posts through the CSV upload (rows or a local CSV, with dry run) |
 | `zernio_list_post_queue` | List scheduled posts, soonest first |
 | `zernio_list_post_labels` | List all post labels/tags |
@@ -135,7 +135,7 @@ Then configure Claude Desktop:
 | `zernio_validate_post_content` | Validate content against platform rules |
 | `zernio_get_post_logs` | Get activity logs for a post |
 | `zernio_get_publishing_logs` | Get publishing logs across all posts |
-| `zernio_upload_media` | Upload media by URL |
+| `zernio_upload_media` | Prepare an image or video at a URL for a platform |
 | `zernio_upload_media_from_file` | Upload a local file to Zernio media storage and get its public URL |
 | `zernio_upload_media_direct` | Upload media file directly |
 | `zernio_get_media_presigned_url` | Get presigned URL for large uploads |
@@ -249,7 +249,7 @@ The comment actions (reply, private reply, like, hide, unhide, delete) all take 
 |------|-------------|
 | `zernio_list_broadcasts` | List all broadcasts |
 | `zernio_get_broadcast` | Get broadcast details |
-| `zernio_create_broadcast` | Create a broadcast message |
+| `zernio_create_broadcast` | Create a broadcast draft (text, no recipients yet) |
 | `zernio_schedule_broadcast` | Schedule a broadcast |
 | `zernio_send_broadcast` | Send a broadcast immediately |
 | `zernio_cancel_broadcast` | Cancel a scheduled broadcast |
@@ -439,7 +439,7 @@ The comment actions (reply, private reply, like, hide, unhide, delete) all take 
 | `zernio_get_user` | Get user details |
 | `zernio_invite_user` | Invite a team member |
 | `zernio_remove_user` | Remove a team member |
-| `zernio_create_invite_token` | Create an invite token |
+| `zernio_create_invite_token` | Create a single-use invite link |
 | `zernio_get_usage_stats` | Get workspace usage statistics |
 | `zernio_list_api_keys` | List API keys |
 | `zernio_create_api_key` | Create an API key |
@@ -528,7 +528,7 @@ src/
     social.ts               # 33 tools - Twitter, sequences, webhooks, tags
     validation.ts           #  4 tools - content and media validation
     whatsapp-business.ts    # 44 tools - WhatsApp Business full suite
-  __tests__/                # 801 tests across 21 test files
+  __tests__/                # 837 tests across 21 test files
 ```
 
 ### Built With

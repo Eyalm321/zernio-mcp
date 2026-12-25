@@ -23,119 +23,101 @@ describe("automationTools", () => {
     expect(new Set(names).size).toBe(names.length);
   });
 
+  it("has a description for every tool", () => {
+    for (const tool of automationTools) expect(tool.description).toBeTruthy();
+  });
+
   describe("zernio_list_automations", () => {
     const tool = automationTools.find((t) => t.name === "zernio_list_automations")!;
 
-    it("exists with correct name and description", () => {
-      expect(tool).toBeDefined();
-      expect(tool.description).toBeTruthy();
-      expect(tool.inputSchema).toBeDefined();
-    });
-
     it("calls zernioRequest correctly", async () => {
-      await tool.handler({ accountId: "acc-1", status: "active" });
-      expect(mockRequest).toHaveBeenCalledWith("GET", "/v1/automations", undefined, {
-        accountId: "acc-1",
-        status: "active",
-      });
+      await tool.handler({ profileId: "prof-1" });
+      expect(mockRequest).toHaveBeenCalledWith("GET", "/v1/comment-automations", undefined, { profileId: "prof-1" });
     });
   });
 
   describe("zernio_get_automation", () => {
     const tool = automationTools.find((t) => t.name === "zernio_get_automation")!;
 
-    it("exists with correct name and description", () => {
-      expect(tool).toBeDefined();
-      expect(tool.description).toBeTruthy();
-    });
-
     it("calls zernioRequest correctly", async () => {
       await tool.handler({ automationId: "auto-123" });
-      expect(mockRequest).toHaveBeenCalledWith("GET", "/v1/automations/auto-123");
+      expect(mockRequest).toHaveBeenCalledWith("GET", "/v1/comment-automations/auto-123");
     });
   });
 
   describe("zernio_create_automation", () => {
     const tool = automationTools.find((t) => t.name === "zernio_create_automation")!;
 
-    it("exists with correct name and description", () => {
-      expect(tool).toBeDefined();
-      expect(tool.description).toBeTruthy();
+    it("calls zernioRequest correctly", async () => {
+      const automation = {
+        profileId: "prof-1",
+        accountId: "acc-1",
+        name: "Auto Reply",
+        keywords: ["price", "cost"],
+        matchMode: "word" as const,
+        platformPostId: "178",
+        dmMessage: "Check our pricing page!",
+        commentReply: "Sent you a DM",
+        isActive: false,
+      };
+      await tool.handler(automation);
+      expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/comment-automations", automation);
     });
 
-    it("calls zernioRequest correctly", async () => {
-      await tool.handler({
-        accountId: "acc-1",
-        name: "Auto Reply",
-        triggerKeywords: ["price", "cost"],
-        replyMessage: "Check our pricing page!",
-        isActive: true,
-      });
-      expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/automations", {
-        accountId: "acc-1",
-        name: "Auto Reply",
-        triggerKeywords: ["price", "cost"],
-        replyMessage: "Check our pricing page!",
-        isActive: true,
-      });
+    it("asks for keywords, since an automation without them answers every comment", () => {
+      const input = { profileId: "p", accountId: "a", name: "n" };
+      expect(tool.inputSchema.safeParse(input).success).toBe(false);
+      expect(tool.inputSchema.safeParse({ ...input, keywords: [] }).success).toBe(true);
     });
   });
 
   describe("zernio_update_automation", () => {
     const tool = automationTools.find((t) => t.name === "zernio_update_automation")!;
 
-    it("exists with correct name and description", () => {
-      expect(tool).toBeDefined();
-      expect(tool.description).toBeTruthy();
+    it("calls zernioRequest correctly", async () => {
+      const changes = {
+        name: "Updated",
+        keywords: ["new"],
+        matchMode: "exact" as const,
+        platformPostId: "179",
+        dmMessage: "New DM",
+        commentReply: "New reply",
+        isActive: false,
+      };
+      await tool.handler({ automationId: "auto-123", ...changes });
+      expect(mockRequest).toHaveBeenCalledWith("PATCH", "/v1/comment-automations/auto-123", changes);
     });
 
-    it("calls zernioRequest correctly", async () => {
-      await tool.handler({
-        automationId: "auto-123",
-        name: "Updated",
-        triggerKeywords: ["new"],
-        replyMessage: "New reply",
-        isActive: false,
-      });
-      expect(mockRequest).toHaveBeenCalledWith("PUT", "/v1/automations/auto-123", {
-        name: "Updated",
-        triggerKeywords: ["new"],
-        replyMessage: "New reply",
-        isActive: false,
-      });
+    it("sends only the fields given", async () => {
+      await tool.handler({ automationId: "auto-123", isActive: false });
+      expect(JSON.stringify(mockRequest.mock.calls[0][2])).toBe('{"isActive":false}');
     });
   });
 
   describe("zernio_delete_automation", () => {
     const tool = automationTools.find((t) => t.name === "zernio_delete_automation")!;
 
-    it("exists with correct name and description", () => {
-      expect(tool).toBeDefined();
-      expect(tool.description).toBeTruthy();
-    });
-
     it("calls zernioRequest correctly", async () => {
       await tool.handler({ automationId: "auto-123" });
-      expect(mockRequest).toHaveBeenCalledWith("DELETE", "/v1/automations/auto-123");
+      expect(mockRequest).toHaveBeenCalledWith("DELETE", "/v1/comment-automations/auto-123");
     });
   });
 
   describe("zernio_get_automation_logs", () => {
     const tool = automationTools.find((t) => t.name === "zernio_get_automation_logs")!;
 
-    it("exists with correct name and description", () => {
-      expect(tool).toBeDefined();
-      expect(tool.description).toBeTruthy();
+    it("calls zernioRequest correctly", async () => {
+      await tool.handler({ automationId: "auto-123", status: "failed", limit: 50, skip: 100 });
+      expect(mockRequest).toHaveBeenCalledWith("GET", "/v1/comment-automations/auto-123/logs", undefined, {
+        status: "failed",
+        limit: 50,
+        skip: 100,
+      });
     });
 
-    it("calls zernioRequest correctly", async () => {
-      await tool.handler({ automationId: "auto-123", limit: 50 });
-      expect(mockRequest).toHaveBeenCalledWith(
-        "GET",
-        "/v1/automations/auto-123/logs",
-        undefined,
-        { limit: 50 }
-      );
+    it("takes a limit up to 200", () => {
+      expect(tool.inputSchema.safeParse({ automationId: "a", limit: 200 }).success).toBe(true);
+      expect(tool.inputSchema.safeParse({ automationId: "a", limit: 201 }).success).toBe(false);
     });
   });
 });

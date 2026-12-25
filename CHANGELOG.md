@@ -14,6 +14,15 @@
 - The webhook list, create and update tools leave the signing secret and the custom header values out of their answer. It has `hasSecret` and `customHeaderNames` instead.
 - `zernio_list_sequences` drops `accountId`, which the API does not take, and gains `profileId`, `status`, `limit` and `offset`.
 - `zernio_list_contact_tags` returns `{tags: [...]}`.
+- Contacts and webhooks gain optional inputs: `tags`, `notes` and `displayIdentifier` (`zernio_create_contact`), `notes` (`zernio_update_contact`), `tags` and `displayIdentifier` per contact (`zernio_bulk_create_contacts`), `name` and `isActive` (`zernio_update_webhook`), `webhookId` (`zernio_get_webhook_logs`).
+- `zernio_update_contact_field` takes a number or `true` / `false` as `value` too: the API wants the field's own type.
+- The `title` of `zernio_reddit_submit_post` is at most 300 characters, and the `delayDays` of a sequence step cannot be negative.
+- The comment automation tools take the API's fields: `keywords` instead of `triggerKeywords`, and `dmMessage` (the DM, Instagram and Facebook only) and `commentReply` (the public reply) instead of `replyMessage`. `zernio_create_automation` requires `profileId`. `zernio_list_automations` filters by `profileId` only.
+- `zernio_create_broadcast` requires `profileId` and `platform`, and takes `tags` and `isSubscribed` instead of `audienceType` and `tag`. `zernio_list_broadcasts` takes the API's `status` values: a sent broadcast is `completed`, not `sent`.
+- `zernio_upload_media` takes `url` and `target`, the platform to prepare the file for, instead of `type` and `altText`. It returns a `url`, not a media ID.
+- `zernio_update_post_metadata` requires `platform` (`youtube` or `facebook`) and changes a published video: title, description, tags, privacy, thumbnail and more. `labels` is gone.
+- `zernio_list_reviews` drops `since`, which the API does not take, and its `limit` goes up to 50. `zernio_create_account_group` requires `accountIds`. `zernio_create_invite_token` requires `scope`, and `profileIds` when the scope is `profiles`.
+- New optional inputs: `all` (`zernio_list_queue_slots`), `active` (create and update a queue), `name`, `setAsDefault` and `reshuffleExisting` (`zernio_update_queue_slot`), `accountId` (`zernio_validate_subreddit`), `role` (`zernio_create_invite_token`), `status` and `skip` (`zernio_get_automation_logs`), `profileId`, `platform` and `skip` (`zernio_list_broadcasts`), `profileId`, `maxRating`, `hasReply`, `sortOrder` and `cursor` (`zernio_list_reviews`). `content` is optional in the two post checks.
 
 ### Fixed
 - These tools called an endpoint the API does not have, so every call failed: `zernio_publish_post_now`, `zernio_approve_post`, `zernio_reject_post`, `zernio_get_post_approval_status`, `zernio_validate_post_content`, `zernio_list_post_queue`, `zernio_get_publishing_logs` (#64).
@@ -25,6 +34,9 @@
 - `offset` works in `zernio_list_sequence_enrollments` and `zernio_get_webhook_logs`: the API calls it `skip` and ignored the old name (#64).
 - `zernio_update_webhook` could not name the webhook to change, so it never worked (#64).
 - The Reddit tools say that Zernio answers 503 while Reddit blocks third-party apps.
+- The six comment automation tools call `/v1/comment-automations`. The old path is another product of the API by now, so `zernio_delete_automation` could have deleted a workflow there (#64).
+- `zernio_create_broadcast`, `zernio_update_post_metadata`, `zernio_create_account_group` and `zernio_create_invite_token` send what the API requires; without it every call failed, for an account group only when no accounts were given (#64).
+- `zernio_upload_media` called an endpoint the API does not have (#64). `zernio_get_profile` still does, so it keeps failing: its fix follows in a later change.
 
 ## 2.8.0 (2026-12-24)
 

@@ -130,6 +130,11 @@ describe("queueTools", () => {
         count: 7,
       });
     });
+
+    it("takes a count up to 100", () => {
+      expect(tool.inputSchema.safeParse({ profileId: "p", count: 100 }).success).toBe(true);
+      expect(tool.inputSchema.safeParse({ profileId: "p", count: 101 }).success).toBe(false);
+    });
   });
 
   describe("zernio_get_next_queue_slot", () => {

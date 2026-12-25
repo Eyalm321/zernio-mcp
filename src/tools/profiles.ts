@@ -36,9 +36,9 @@ export const profileTools = [
     description: "Create a new account group to organize social media accounts.",
     inputSchema: z.object({
       name: z.string().describe("Name of the account group"),
-      accountIds: z.array(z.string()).optional().describe("Account IDs to add to this group"),
+      accountIds: z.array(z.string()).describe("Account IDs to put in this group"),
     }),
-    handler: async (args: { name: string; accountIds?: string[] }) => {
+    handler: async (args: { name: string; accountIds: string[] }) => {
       return zernioRequest("POST", "/v1/account-groups", { name: args.name, accountIds: args.accountIds });
     },
   },
@@ -194,10 +194,28 @@ export const profileTools = [
   },
   {
     name: "zernio_create_invite_token",
-    description: "Create a reusable invite token for onboarding new team members.",
-    inputSchema: z.object({}),
-    handler: async (_args: Record<string, never>) => {
-      return zernioRequest("POST", "/v1/invite/tokens");
+    description:
+      "Create an invite link for one new team member. It works once and expires after 7 days. Anyone who has the link can use it, so share it only with that person. The API refuses it for restricted keys and Personal workspaces.",
+    inputSchema: z.object({
+      scope: z.enum(["profiles", "all"]).describe("profiles gives access only to those in profileIds, all to every profile"),
+      profileIds: z.array(z.string()).optional().describe("The profiles to give access to. Required when scope is profiles"),
+      role: z
+        .enum(["admin", "member", "billing_admin", "viewer", "approver"])
+        .optional()
+        .describe("Role of the new member (default member). admin also manages the team and billing, viewer only reads, approver only approves or rejects posts"),
+    }),
+    handler: async (args: { scope: "all" | "profiles"; profileIds?: string[]; role?: "admin" | "member" | "billing_admin" | "viewer" | "approver" }) => {
+      if (args.scope === "profiles" && !args.profileIds?.length) {
+        throw new Error("profileIds is required when scope is profiles: list the profiles the new member may use.");
+      }
+      if (args.scope === "all" && args.profileIds?.length) {
+        throw new Error("scope all gives access to every profile. To limit the new member to profileIds, set scope to profiles.");
+      }
+      return zernioRequest("POST", "/v1/invite/tokens", {
+        scope: args.scope,
+        profileIds: args.profileIds,
+        role: args.role,
+      });
     },
   },
 ];

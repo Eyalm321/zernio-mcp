@@ -21,6 +21,11 @@ const MIME_TYPES: Record<string, string> = {
   ".pdf": "application/pdf",
 };
 
+const MEDIA_TARGETS = [
+  "instagram", "instagram_story", "facebook", "facebook_reel", "facebook_story", "threads", "tiktok", "linkedin", "twitter",
+  "bluesky", "pinterest", "reddit", "snapchat", "telegram", "googlebusiness", "youtube_thumbnail",
+] as const;
+
 // Facebook refuses a facebook.com link in a Page post (Graph subcode 1609008) and
 // has no reshare API, so such a post always fails after counting against usage.
 const FACEBOOK_LINK = /\b(?:https?:\/\/)?(?:[\w-]+\.)*(?:facebook\.com|fb\.watch|fb\.me|fb\.com)\b/i;
@@ -304,14 +309,16 @@ export const postTools = [
   },
   {
     name: "zernio_upload_media",
-    description: "Upload a media file (image or video) by URL to use in posts. Returns a media ID.",
+    description:
+      "Turn an image or video at a public URL into a version the target platform accepts (format, size, dimensions). Returns url, to use in a post's mediaItems: the prepared file in Zernio storage, or the input URL when nothing had to change (changed is false). A file that already fits needs no upload: a post takes any public URL. A long video can take a few minutes; videos over 200 MB are refused. Up to 60 files an hour. For a local file, use zernio_upload_media_from_file.",
     inputSchema: z.object({
-      url: z.string().describe("Public URL of the media file to upload"),
-      type: z.string().describe("Media type: image or video"),
-      altText: z.string().optional().describe("Alt text for accessibility"),
+      url: z.string().describe("Public URL of the image or video"),
+      target: z
+        .enum(MEDIA_TARGETS)
+        .describe("Where it will be published. twitter, googlebusiness and youtube_thumbnail take images only, facebook_reel videos only"),
     }),
-    handler: async (args: { url: string; type: string; altText?: string }) => {
-      return zernioRequest("POST", "/v1/media", { url: args.url, type: args.type, altText: args.altText });
+    handler: async (args: { url: string; target: (typeof MEDIA_TARGETS)[number] }) => {
+      return zernioRequest("POST", "/v1/media/prepare", { url: args.url, target: args.target });
     },
   },
   {
@@ -471,14 +478,36 @@ export const postTools = [
   },
   {
     name: "zernio_update_post_metadata",
-    description: "Update a post's metadata such as tags and labels without changing its content.",
+    description:
+      "Change the details of a video already published on YouTube (title, description, tags, privacy, thumbnail and more), or the cover of one on Facebook, without uploading it again. Give at least one field to change. Facebook takes thumbnailUrl only.",
     inputSchema: z.object({
-      postId: z.string().describe("The post ID to update metadata for"),
-      tags: z.array(z.string()).optional().describe("Updated tags for the post"),
-      labels: z.array(z.string()).optional().describe("Updated labels for the post"),
+      postId: z.string().describe("The Zernio ID of the published post"),
+      platform: z.enum(["youtube", "facebook"]).describe("The platform whose copy to change"),
+      accountId: z.string().optional().describe("Which account's copy to change. Required when the post went to several accounts on the platform"),
+      title: z.string().max(100).optional().describe("New video title (up to 100 characters)"),
+      description: z.string().optional().describe("New video description"),
+      tags: z.array(z.string()).optional().describe("New video tags (up to 500 characters together)"),
+      categoryId: z.string().optional().describe("YouTube video category ID"),
+      privacyStatus: z.enum(["public", "private", "unlisted"]).optional().describe("Who can see the video"),
+      thumbnailUrl: z.string().optional().describe("Public URL of the new thumbnail or cover image"),
+      madeForKids: z.boolean().optional().describe("true for content directed at children (restricts comments and ads)"),
+      playlistId: z.string().optional().describe("A playlist of the channel to add the video to"),
     }),
-    handler: async (args: { postId: string; tags?: string[]; labels?: string[] }) => {
-      return zernioRequest("POST", apiPath`/v1/posts/${args.postId}/update-metadata`, { tags: args.tags, labels: args.labels });
+    handler: async (args: {
+      postId: string;
+      platform: "youtube" | "facebook";
+      accountId?: string;
+      title?: string;
+      description?: string;
+      tags?: string[];
+      categoryId?: string;
+      privacyStatus?: "public" | "private" | "unlisted";
+      thumbnailUrl?: string;
+      madeForKids?: boolean;
+      playlistId?: string;
+    }) => {
+      const { postId, ...body } = args;
+      return zernioRequest("POST", apiPath`/v1/posts/${postId}/update-metadata`, body);
     },
   },
   {

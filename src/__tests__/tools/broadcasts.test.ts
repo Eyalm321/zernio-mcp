@@ -33,11 +33,14 @@ describe("broadcastTools", () => {
     });
 
     it("calls zernioRequest correctly", async () => {
-      await tool.handler({ limit: 10, status: "sent" });
-      expect(mockRequest).toHaveBeenCalledWith("GET", "/v1/broadcasts", undefined, {
-        limit: 10,
-        status: "sent",
-      });
+      const filter = { profileId: "prof-1", status: "completed" as const, platform: "sms", limit: 10, skip: 20 };
+      await tool.handler(filter);
+      expect(mockRequest).toHaveBeenCalledWith("GET", "/v1/broadcasts", undefined, filter);
+    });
+
+    it("takes only a status the API knows", () => {
+      expect(tool.inputSchema.safeParse({ status: "completed" }).success).toBe(true);
+      expect(tool.inputSchema.safeParse({ status: "sent" }).success).toBe(false);
     });
   });
 
@@ -64,20 +67,29 @@ describe("broadcastTools", () => {
     });
 
     it("calls zernioRequest correctly", async () => {
-      await tool.handler({
-        name: "Promo",
-        message: "Hello!",
-        accountId: "acc-1",
-        audienceType: "all",
-        tag: "vip",
-      });
+      const broadcast = { profileId: "prof-1", accountId: "acc-1", platform: "telegram" as const, name: "Promo" };
+      await tool.handler({ ...broadcast, message: "Hello!", tags: ["vip"], isSubscribed: true });
       expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/broadcasts", {
-        name: "Promo",
-        message: "Hello!",
-        accountId: "acc-1",
-        audienceType: "all",
-        tag: "vip",
+        ...broadcast,
+        message: { text: "Hello!" },
+        segmentFilters: { tags: ["vip"], isSubscribed: true },
       });
+    });
+
+    it("sends no segment when none is given", async () => {
+      await tool.handler({ profileId: "prof-1", accountId: "acc-1", platform: "sms", name: "Promo", message: "Hello!" });
+      expect(mockRequest.mock.calls[0][2]!.segmentFilters).toBeUndefined();
+    });
+
+    it("sends the segment for isSubscribed false alone", async () => {
+      await tool.handler({ profileId: "prof-1", accountId: "acc-1", platform: "sms", name: "Promo", message: "Hello!", isSubscribed: false });
+      expect(mockRequest.mock.calls[0][2]!.segmentFilters).toEqual({ isSubscribed: false });
+    });
+
+    it("does not take whatsapp, which needs a message template", () => {
+      const input = { profileId: "p", accountId: "a", name: "n", message: "m" };
+      expect(tool.inputSchema.safeParse({ ...input, platform: "sms" }).success).toBe(true);
+      expect(tool.inputSchema.safeParse({ ...input, platform: "whatsapp" }).success).toBe(false);
     });
   });
 

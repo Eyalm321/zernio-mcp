@@ -70,7 +70,7 @@ export const queueTools = [
       timezone,
       slots,
       name: z.string().optional().describe("New queue name"),
-      active: z.boolean().optional().describe("Whether the queue is active"),
+      active: z.boolean().optional().describe("Whether the queue is active. The API's default is true: send false to keep a paused queue paused"),
       setAsDefault: z.boolean().optional().describe("true makes this the profile's default queue"),
       reshuffleExisting: z.boolean().optional().describe("true moves the posts already queued to the new slots"),
     }),
