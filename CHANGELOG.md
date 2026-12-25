@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## 2.8.0 (2026-12-24)
+
+### Input changes
+- `zernio_get_linkedin_post_analytics` and `zernio_get_linkedin_post_reactions` now require `urn`; `zernio_get_linkedin_mentions` now requires `url`. Their old calls lacked a parameter the API requires.
+- Inputs that had no effect are gone: the date range of `zernio_get_posting_frequency` and `zernio_get_usage_stats`, and `postId` of `zernio_get_content_decay`.
 
 ### Fixed
 - Date ranges reach the API. These tools sent `dateFrom` / `dateTo`, names the API ignores, so it answered with its default range (30 days, 90 days, ...) and no error. Their inputs keep their names; the request now carries `fromDate` / `toDate`: `zernio_get_google_business_performance`, `zernio_get_post_analytics`, `zernio_get_follower_analytics`, `zernio_get_daily_metrics`, `zernio_get_instagram_insights`, `zernio_get_youtube_analytics`, `zernio_get_youtube_demographics`, `zernio_get_linkedin_analytics`, `zernio_get_ad_analytics` (#61).
@@ -9,6 +13,9 @@
 - `zernio_get_linkedin_post_analytics` and `zernio_get_linkedin_post_reactions` take the post's `urn`, which the API requires; reactions also takes `limit` / `cursor`. They sent a date range and a `postId` instead, neither of which the API takes (#61).
 - `zernio_get_linkedin_mentions` takes the `url` the API requires and says what it does: it turns a LinkedIn URL into @mention markup; it never listed mentions of a page (#61).
 - `zernio_get_content_decay` drops `postId`: the API reports an account's posts together and ignored it. `zernio_get_post_timeline` covers one post (#61).
+
+### Maintenance
+- The lock file moves `cross-spawn` to 7.1.2 (#60).
 
 ## 2.7.0 (2026-12-09)
 
