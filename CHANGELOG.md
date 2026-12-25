@@ -8,11 +8,23 @@
 - `zernio_validate_post` and `zernio_validate_post_content` take `platforms` (`[{platform, accountId}]`) and `mediaItems` (`[{type, url}]`) instead of `platform` and `mediaIds`. `zernio_validate_media` takes one `url` instead of `mediaIds`.
 - `zernio_get_post_timeline` drops `accountId`, which the API does not take, and gains `fromDate` / `toDate`. `zernio_validate_post_length` drops `platform`: the answer covers every platform.
 - Limits follow the API: `zernio_get_publishing_logs`, `zernio_search_reddit` and `zernio_get_reddit_feed` up to 100, `zernio_list_post_queue` up to 500.
+- `zernio_create_contact`, `zernio_bulk_create_contacts`, `zernio_create_custom_field` and `zernio_create_sequence` require `profileId`; `zernio_create_sequence` also requires `platform`. A custom field's `type` is one of `text`, `number`, `date`, `boolean`, `select`, and `select` needs `options`.
+- `phone` is gone from the three contact tools: the API has no such field. A phone number is a channel of the contact: `zernio_create_contact` takes `accountId`, `platform` and `platformIdentifier` for one, `zernio_bulk_create_contacts` takes `accountId` and a `platformIdentifier` per contact. All three gain `company`.
+- `zernio_create_webhook` requires `name`. `zernio_update_webhook` and `zernio_test_webhook` require `webhookId`; the test takes one optional `event` instead of `events`. `zernio_get_webhook_logs` takes `success` or `failed` as `status`, and a `limit` up to 100. Create and update take only an `https://` URL.
+- The webhook list, create and update tools leave the signing secret and the custom header values out of their answer. It has `hasSecret` and `customHeaderNames` instead.
+- `zernio_list_sequences` drops `accountId`, which the API does not take, and gains `profileId`, `status`, `limit` and `offset`.
+- `zernio_list_contact_tags` returns `{tags: [...]}`.
 
 ### Fixed
 - These tools called an endpoint the API does not have, so every call failed: `zernio_publish_post_now`, `zernio_approve_post`, `zernio_reject_post`, `zernio_get_post_approval_status`, `zernio_validate_post_content`, `zernio_list_post_queue`, `zernio_get_publishing_logs` (#64).
 - These sent names the API does not read, or left out ones it requires: the six queue tools, `zernio_validate_post`, `zernio_validate_post_length`, `zernio_validate_media`, `zernio_validate_subreddit`, `zernio_search_reddit` (#64).
-- The Reddit search, feed and subreddit check say that Zernio answers 503 while Reddit blocks third-party apps.
+- These also called an endpoint the API does not have: `zernio_twitter_like`, `zernio_twitter_unlike`, `zernio_reddit_upvote`, `zernio_reddit_submit_post`, `zernio_list_webhooks`, `zernio_create_webhook`, `zernio_delete_webhook`, `zernio_list_contact_tags`, `zernio_add_contact_tag`, `zernio_remove_contact_tag`, `zernio_update_contact` (#64).
+- `zernio_add_contact_tag` and `zernio_remove_contact_tag` read the contact's tags and write the whole list back: the API has no endpoint for one tag. Two changes to one contact at the same moment can overwrite each other.
+- `zernio_twitter_unretweet`, `zernio_twitter_remove_bookmark` and `zernio_twitter_unfollow` send their IDs in the query, where the API reads them (#64).
+- `zernio_create_sequence` and `zernio_update_sequence` send steps in the API's form (`order`, `delayMinutes`, `message.text`); `delayDays` stays the input. `zernio_enroll_contact_in_sequence` sends `contactIds` (#64).
+- `offset` works in `zernio_list_sequence_enrollments` and `zernio_get_webhook_logs`: the API calls it `skip` and ignored the old name (#64).
+- `zernio_update_webhook` could not name the webhook to change, so it never worked (#64).
+- The Reddit tools say that Zernio answers 503 while Reddit blocks third-party apps.
 
 ## 2.8.0 (2026-12-24)
 

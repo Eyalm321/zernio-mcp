@@ -500,7 +500,7 @@ Once configured, you can ask Claude things like:
 npm install
 npm run build       # compile TypeScript
 npm start           # run the server
-npm test            # run all tests (667 tests)
+npm test            # run all tests
 npm run test:watch  # run tests in watch mode
 ```
 
@@ -528,7 +528,7 @@ src/
     social.ts               # 33 tools - Twitter, sequences, webhooks, tags
     validation.ts           #  4 tools - content and media validation
     whatsapp-business.ts    # 44 tools - WhatsApp Business full suite
-  __tests__/                # 785 tests across 21 test files
+  __tests__/                # 801 tests across 21 test files
 ```
 
 ### Built With

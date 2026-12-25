@@ -64,12 +64,24 @@ describe("contactTools", () => {
     });
 
     it("calls zernioRequest correctly", async () => {
-      await tool.handler({ name: "John Doe", email: "john@test.com", phone: "+1234567890" });
-      expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/contacts", {
+      const contact = {
+        profileId: "prof-1",
         name: "John Doe",
         email: "john@test.com",
-        phone: "+1234567890",
-      });
+        tags: ["lead"],
+        accountId: "acc-1",
+        platform: "whatsapp",
+        platformIdentifier: "+15550100",
+      };
+      await tool.handler(contact);
+      expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/contacts", contact);
+    });
+
+    it("refuses half a channel, which the API would drop", async () => {
+      await expect(
+        tool.handler({ profileId: "prof-1", name: "John Doe", platformIdentifier: "+15550100" })
+      ).rejects.toThrow("accountId, platform and platformIdentifier together");
+      expect(mockRequest).not.toHaveBeenCalled();
     });
   });
 
@@ -82,12 +94,8 @@ describe("contactTools", () => {
     });
 
     it("calls zernioRequest correctly", async () => {
-      await tool.handler({ contactId: "ct-123", name: "Jane", email: "jane@test.com", phone: undefined });
-      expect(mockRequest).toHaveBeenCalledWith("PUT", "/v1/contacts/ct-123", {
-        name: "Jane",
-        email: "jane@test.com",
-        phone: undefined,
-      });
+      await tool.handler({ contactId: "ct-123", name: "Jane", company: "Acme" });
+      expect(mockRequest).toHaveBeenCalledWith("PATCH", "/v1/contacts/ct-123", { name: "Jane", company: "Acme" });
     });
   });
 
@@ -116,10 +124,17 @@ describe("contactTools", () => {
     it("calls zernioRequest correctly", async () => {
       const contacts = [
         { name: "Alice", email: "alice@test.com" },
-        { name: "Bob", phone: "+111" },
+        { name: "Bob", platformIdentifier: "+15550100" },
       ];
-      await tool.handler({ contacts });
-      expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/contacts/bulk", { contacts });
+      await tool.handler({ profileId: "prof-1", accountId: "acc-1", contacts });
+      expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/contacts/bulk", { profileId: "prof-1", accountId: "acc-1", contacts });
+    });
+
+    it("refuses a platformIdentifier without an account", async () => {
+      await expect(
+        tool.handler({ profileId: "prof-1", contacts: [{ name: "Bob", platformIdentifier: "+15550100" }] })
+      ).rejects.toThrow("accountId is required");
+      expect(mockRequest).not.toHaveBeenCalled();
     });
   });
 
@@ -178,12 +193,18 @@ describe("contactTools", () => {
     });
 
     it("calls zernioRequest correctly", async () => {
-      await tool.handler({ name: "Company", type: "text", slug: "company" });
+      await tool.handler({ profileId: "prof-1", name: "Company", type: "text", slug: "company" });
       expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/custom-fields", {
+        profileId: "prof-1",
         name: "Company",
         type: "text",
         slug: "company",
       });
+    });
+
+    it("refuses a select field without choices", async () => {
+      await expect(tool.handler({ profileId: "prof-1", name: "Size", type: "select" })).rejects.toThrow("options is required");
+      expect(mockRequest).not.toHaveBeenCalled();
     });
   });
 
