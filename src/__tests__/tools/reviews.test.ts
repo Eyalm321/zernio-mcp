@@ -32,22 +32,25 @@ describe("reviewTools", () => {
     });
 
     it("calls zernioRequest correctly with all params", async () => {
-      await tool.handler({
+      const filter = {
+        profileId: "prof-1",
         accountId: "acc-1",
-        platform: "googlebusiness",
-        minRating: 4,
-        since: "2024-01-01",
-        sortBy: "rating",
+        platform: "googlebusiness" as const,
+        minRating: 1,
+        maxRating: 3,
+        hasReply: false,
+        sortBy: "rating" as const,
+        sortOrder: "asc" as const,
         limit: 10,
-      });
-      expect(mockRequest).toHaveBeenCalledWith("GET", "/v1/inbox/reviews", undefined, {
-        accountId: "acc-1",
-        platform: "googlebusiness",
-        minRating: 4,
-        since: "2024-01-01",
-        sortBy: "rating",
-        limit: 10,
-      });
+        cursor: "next-1",
+      };
+      await tool.handler(filter);
+      expect(mockRequest).toHaveBeenCalledWith("GET", "/v1/inbox/reviews", undefined, filter);
+    });
+
+    it("takes a limit up to 50", () => {
+      expect(tool.inputSchema.safeParse({ limit: 50 }).success).toBe(true);
+      expect(tool.inputSchema.safeParse({ limit: 51 }).success).toBe(false);
     });
 
     it("handles optional params as undefined", async () => {
@@ -56,7 +59,6 @@ describe("reviewTools", () => {
         accountId: undefined,
         platform: undefined,
         minRating: undefined,
-        since: undefined,
         sortBy: undefined,
         limit: undefined,
       });

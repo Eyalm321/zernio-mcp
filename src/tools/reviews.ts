@@ -6,44 +6,57 @@ export const reviewTools = [
   {
     name: "zernio_list_reviews",
     description:
-      "List customer reviews from connected accounts (e.g. Google Business Profile). Returns reviewer name, rating, review text, date, and review ID needed to reply.",
+      "List customer reviews from connected Google Business Profile and Facebook accounts. Returns reviewer name, rating, review text, date, and review ID needed to reply. The API has no date filter: for the latest reviews, sort by date.",
     inputSchema: z.object({
-      accountId: z.string().optional().describe("Filter by specific account ID"),
-      platform: z
-        .string()
-        .optional()
-        .describe("Filter by platform: googlebusiness, facebook, etc."),
+      profileId: z.string().optional().describe("Only this profile's accounts"),
+      accountId: z.string().optional().describe("Filter by account ID, or several separated by commas"),
+      platform: z.enum(["facebook", "googlebusiness"]).optional().describe("Filter by platform"),
       minRating: z
         .number()
+        .int()
         .min(1)
         .max(5)
         .optional()
-        .describe("Only return reviews with this star rating or higher"),
-      since: z
-        .string()
+        .describe("Only reviews with this star rating or higher. Leaves out reviews without stars (Facebook recommendations)"),
+      maxRating: z
+        .number()
+        .int()
+        .min(1)
+        .max(5)
         .optional()
-        .describe("ISO date — only return reviews submitted after this date"),
+        .describe("Only reviews with this star rating or lower. Leaves out reviews without stars"),
+      hasReply: z.boolean().optional().describe("true: only answered reviews. false: only unanswered ones"),
       sortBy: z
         .enum(["date", "rating"])
         .optional()
         .describe("Sort key: date (default) or rating"),
-      limit: z.number().optional().describe("Max reviews to return (default 20)"),
+      sortOrder: z.enum(["asc", "desc"]).optional().describe("Sort order"),
+      limit: z.number().int().min(1).max(50).optional().describe("Max reviews to return (up to 50)"),
+      cursor: z.string().optional().describe("Next page: pagination.nextCursor of the previous answer, with the same sortBy and sortOrder"),
     }),
     handler: async (args: {
+      profileId?: string;
       accountId?: string;
-      platform?: string;
+      platform?: "facebook" | "googlebusiness";
       minRating?: number;
-      since?: string;
-      sortBy?: string;
+      maxRating?: number;
+      hasReply?: boolean;
+      sortBy?: "date" | "rating";
+      sortOrder?: "asc" | "desc";
       limit?: number;
+      cursor?: string;
     }) => {
       return zernioRequest("GET", "/v1/inbox/reviews", undefined, {
+        profileId: args.profileId,
         accountId: args.accountId,
         platform: args.platform,
         minRating: args.minRating,
-        since: args.since,
+        maxRating: args.maxRating,
+        hasReply: args.hasReply,
         sortBy: args.sortBy,
+        sortOrder: args.sortOrder,
         limit: args.limit,
+        cursor: args.cursor,
       });
     },
   },

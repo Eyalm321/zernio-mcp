@@ -210,8 +210,18 @@ describe("profileTools", () => {
     const tool = profileTools.find((t) => t.name === "zernio_create_invite_token")!;
     it("exists with description", () => { expect(tool).toBeDefined(); expect(tool.description).toBeTruthy(); });
     it("calls zernioRequest correctly", async () => {
-      await tool.handler({} as any);
-      expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/invite/tokens");
+      const invite = { scope: "profiles" as const, profileIds: ["prof-1"], role: "viewer" as const };
+      await tool.handler(invite);
+      expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/invite/tokens", invite);
+    });
+    it("sends nothing when scope and profileIds disagree", async () => {
+      await expect(tool.handler({ scope: "profiles" })).rejects.toThrow("profileIds is required");
+      await expect(tool.handler({ scope: "profiles", profileIds: [] })).rejects.toThrow("profileIds is required");
+      await expect(tool.handler({ scope: "all", profileIds: ["prof-1"] })).rejects.toThrow("set scope to profiles");
+      expect(mockRequest).not.toHaveBeenCalled();
+    });
+    it("has no default scope", () => {
+      expect(tool.inputSchema.safeParse({}).success).toBe(false);
     });
   });
 });

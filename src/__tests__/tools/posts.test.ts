@@ -179,15 +179,19 @@ describe("postTools", () => {
         status: "scheduled", sortBy: "scheduled-asc", accountId: "acc-1", limit: 20,
       });
     });
+    it("takes a limit up to 500", () => {
+      expect(tool.inputSchema.safeParse({ limit: 500 }).success).toBe(true);
+      expect(tool.inputSchema.safeParse({ limit: 501 }).success).toBe(false);
+    });
   });
 
   describe("zernio_upload_media", () => {
     const tool = postTools.find((t) => t.name === "zernio_upload_media")!;
     it("exists with description", () => { expect(tool).toBeDefined(); expect(tool.description).toBeTruthy(); });
     it("calls zernioRequest correctly", async () => {
-      await tool.handler({ url: "https://example.com/img.jpg", type: "image", altText: "A photo" });
-      expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/media", {
-        url: "https://example.com/img.jpg", type: "image", altText: "A photo",
+      await tool.handler({ url: "https://example.com/img.jpg", target: "instagram" });
+      expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/media/prepare", {
+        url: "https://example.com/img.jpg", target: "instagram",
       });
     });
   });
@@ -391,10 +395,17 @@ describe("postTools", () => {
     const tool = postTools.find((t) => t.name === "zernio_update_post_metadata")!;
     it("exists with description", () => { expect(tool).toBeDefined(); expect(tool.description).toBeTruthy(); });
     it("calls zernioRequest correctly", async () => {
-      await tool.handler({ postId: "post-1", tags: ["promo"], labels: ["important"] });
-      expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/posts/post-1/update-metadata", {
-        tags: ["promo"], labels: ["important"],
-      });
+      const changes = {
+        platform: "youtube" as const, accountId: "acc-1", title: "New title", description: "New text", tags: ["promo"], categoryId: "22",
+        privacyStatus: "unlisted" as const, thumbnailUrl: "https://example.com/t.jpg", madeForKids: false, playlistId: "PL1",
+      };
+      await tool.handler({ postId: "post-1", ...changes });
+      expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/posts/post-1/update-metadata", changes);
+    });
+    it("takes a title up to 100 characters", () => {
+      const title = (length: number) => tool.inputSchema.safeParse({ postId: "p", platform: "youtube", title: "x".repeat(length) }).success;
+      expect(title(100)).toBe(true);
+      expect(title(101)).toBe(false);
     });
   });
 

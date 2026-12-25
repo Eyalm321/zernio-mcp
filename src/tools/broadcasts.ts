@@ -2,16 +2,36 @@ import { z } from "zod";
 import { zernioRequest } from "../client.js";
 import { apiPath } from "../path.js";
 
+const BROADCAST_STATUSES = ["draft", "scheduled", "sending", "completed", "failed", "cancelled"] as const;
+
+// The API also takes whatsapp here, but only with a message template, which this tool does not offer.
+const TEXT_PLATFORMS = ["instagram", "facebook", "telegram", "twitter", "bluesky", "reddit", "sms", "slack", "imessage", "line"] as const;
+
 export const broadcastTools = [
   {
     name: "zernio_list_broadcasts",
-    description: "List all broadcasts (mass messages sent to contact lists).",
+    description: "List all broadcasts (one message sent to many contacts) with their delivery stats.",
     inputSchema: z.object({
-      limit: z.number().optional().describe("Max broadcasts to return"),
-      status: z.string().optional().describe("Filter by status: draft, scheduled, sent, cancelled"),
+      profileId: z.string().optional().describe("Only this profile's broadcasts. Default: every profile"),
+      status: z.enum(BROADCAST_STATUSES).optional().describe("Filter by status"),
+      platform: z.string().optional().describe("Filter by platform, e.g. instagram, whatsapp, sms"),
+      limit: z.number().optional().describe("Max broadcasts to return (default 50)"),
+      skip: z.number().int().min(0).optional().describe("Broadcasts to skip, for the next page"),
     }),
-    handler: async (args: { limit?: number; status?: string }) => {
-      return zernioRequest("GET", "/v1/broadcasts", undefined, { limit: args.limit, status: args.status });
+    handler: async (args: {
+      profileId?: string;
+      status?: (typeof BROADCAST_STATUSES)[number];
+      platform?: string;
+      limit?: number;
+      skip?: number;
+    }) => {
+      return zernioRequest("GET", "/v1/broadcasts", undefined, {
+        profileId: args.profileId,
+        status: args.status,
+        platform: args.platform,
+        limit: args.limit,
+        skip: args.skip,
+      });
     },
   },
   {
@@ -26,21 +46,34 @@ export const broadcastTools = [
   },
   {
     name: "zernio_create_broadcast",
-    description: "Create a new broadcast message to send to a contact list.",
+    description:
+      "Create a broadcast as a draft: a text message to many contacts. It has no recipients yet, and the API refuses to send it without them; no tool here adds them so far. tags and isSubscribed set the segment they can be filled from. WhatsApp needs a message template and is not offered here.",
     inputSchema: z.object({
+      profileId: z.string().describe("The profile the account belongs to"),
+      accountId: z.string().describe("The connected account to send from"),
+      platform: z.enum(TEXT_PLATFORMS).describe("The platform of that account"),
       name: z.string().describe("Broadcast name"),
-      message: z.string().describe("The message content to send"),
-      accountId: z.string().describe("The social account to send from"),
-      audienceType: z.string().optional().describe("Target audience type: all, segment, tag"),
-      tag: z.string().optional().describe("Tag to filter contacts by"),
+      message: z.string().describe("The text to send"),
+      tags: z.array(z.string()).optional().describe("Segment: contacts with these tags"),
+      isSubscribed: z.boolean().optional().describe("Segment: contacts who are (true) or are not (false) subscribed"),
     }),
-    handler: async (args: { name: string; message: string; accountId: string; audienceType?: string; tag?: string }) => {
+    handler: async (args: {
+      profileId: string;
+      accountId: string;
+      platform: (typeof TEXT_PLATFORMS)[number];
+      name: string;
+      message: string;
+      tags?: string[];
+      isSubscribed?: boolean;
+    }) => {
+      const segment = args.tags !== undefined || args.isSubscribed !== undefined;
       return zernioRequest("POST", "/v1/broadcasts", {
-        name: args.name,
-        message: args.message,
+        profileId: args.profileId,
         accountId: args.accountId,
-        audienceType: args.audienceType,
-        tag: args.tag,
+        platform: args.platform,
+        name: args.name,
+        message: { text: args.message },
+        segmentFilters: segment ? { tags: args.tags, isSubscribed: args.isSubscribed } : undefined,
       });
     },
   },
@@ -59,7 +92,7 @@ export const broadcastTools = [
   },
   {
     name: "zernio_send_broadcast",
-    description: "Send a broadcast immediately.",
+    description: "Send a draft broadcast to its recipients now. The API refuses a broadcast without recipients.",
     inputSchema: z.object({
       broadcastId: z.string().describe("The broadcast ID to send now"),
     }),
