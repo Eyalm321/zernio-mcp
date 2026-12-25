@@ -74,7 +74,7 @@ Then configure Claude Desktop:
 | `zernio_get_single_account_health` | Check connection health for a specific account |
 | `zernio_update_account` | Update account display name or username |
 | `zernio_disconnect_account` | Disconnect a social media account |
-| `zernio_get_linkedin_mentions` | Get LinkedIn mentions and tags |
+| `zernio_get_linkedin_mentions` | Turn a LinkedIn URL into @mention markup for a post |
 | `zernio_get_linkedin_organizations` | List LinkedIn organization pages |
 | `zernio_switch_linkedin_organization` | Switch LinkedIn account type |
 | `zernio_get_facebook_page` | Get Facebook Page details |
@@ -160,8 +160,8 @@ Then configure Claude Desktop:
 | `zernio_get_youtube_analytics` | YouTube daily views and watch time |
 | `zernio_get_youtube_demographics` | YouTube audience demographics |
 | `zernio_get_linkedin_analytics` | LinkedIn account-level analytics |
-| `zernio_get_linkedin_post_analytics` | LinkedIn per-post analytics |
-| `zernio_get_linkedin_post_reactions` | LinkedIn reactions breakdown |
+| `zernio_get_linkedin_post_analytics` | LinkedIn analytics of one post, by URN |
+| `zernio_get_linkedin_post_reactions` | Who reacted to a LinkedIn post, by URN (organization pages) |
 | `zernio_get_google_business_performance` | GMB views, calls, direction requests |
 | `zernio_get_google_business_keywords` | GMB search keywords |
 

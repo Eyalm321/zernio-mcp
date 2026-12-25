@@ -79,14 +79,13 @@ export const accountTools = [
   },
   {
     name: "zernio_get_linkedin_mentions",
-    description: "Get LinkedIn mentions -- posts and comments where your LinkedIn page was tagged or mentioned.",
+    description: "Turn a LinkedIn profile or company URL into the @[Name](urn) markup that mentions it in a post. It does not list mentions of your page.",
     inputSchema: z.object({
       accountId: z.string().describe("The Zernio LinkedIn account ID"),
-      dateFrom: z.string().optional().describe("Start date (ISO format)"),
-      dateTo: z.string().optional().describe("End date (ISO format)"),
+      url: z.string().describe("LinkedIn profile URL, company URL, or vanity name"),
     }),
-    handler: async (args: { accountId: string; dateFrom?: string; dateTo?: string }) => {
-      return zernioRequest("GET", apiPath`/v1/accounts/${args.accountId}/linkedin-mentions`, undefined, { dateFrom: args.dateFrom, dateTo: args.dateTo });
+    handler: async (args: { accountId: string; url: string }) => {
+      return zernioRequest("GET", apiPath`/v1/accounts/${args.accountId}/linkedin-mentions`, undefined, { url: args.url });
     },
   },
   {

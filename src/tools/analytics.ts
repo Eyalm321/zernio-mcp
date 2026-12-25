@@ -92,15 +92,13 @@ export const analyticsTools = [
   {
     name: "zernio_get_content_decay",
     description:
-      "Track how post performance decays over time — see how reach and engagement drop off after publishing.",
+      "Track how an account's post performance decays over time — the share of total engagement its posts reach by each age after publishing. For one post, use zernio_get_post_timeline.",
     inputSchema: z.object({
       accountId: z.string().describe("The Zernio account ID"),
-      postId: z.string().optional().describe("Specific post ID to analyze"),
     }),
-    handler: async (args: { accountId: string; postId?: string }) => {
+    handler: async (args: { accountId: string }) => {
       return zernioRequest("GET", "/v1/analytics/content-decay", undefined, {
         accountId: args.accountId,
-        postId: args.postId,
       });
     },
   },
@@ -233,30 +231,32 @@ export const analyticsTools = [
   {
     name: "zernio_get_linkedin_post_analytics",
     description:
-      "Get LinkedIn post-level analytics — impressions, clicks, likes, comments, shares, and engagement per post.",
+      "Get the analytics of one LinkedIn post by its URN — impressions, clicks, likes, comments, shares, and engagement. Works for personal and organization accounts.",
     inputSchema: z.object({
       accountId: z.string().describe("The Zernio LinkedIn account ID"),
-      dateFrom: z.string().optional().describe("Start date (ISO format)"),
-      dateTo: z.string().optional().describe("End date (ISO format)"),
+      urn: z.string().describe("The LinkedIn post URN, e.g. urn:li:share:123 or urn:li:ugcPost:123"),
     }),
-    handler: async (args: { accountId: string; dateFrom?: string; dateTo?: string }) => {
+    handler: async (args: { accountId: string; urn: string }) => {
       return zernioRequest("GET", apiPath`/v1/accounts/${args.accountId}/linkedin-post-analytics`, undefined, {
-        dateFrom: args.dateFrom,
-        dateTo: args.dateTo,
+        urn: args.urn,
       });
     },
   },
   {
     name: "zernio_get_linkedin_post_reactions",
     description:
-      "Get reactions breakdown for LinkedIn posts — like, celebrate, support, love, insightful, curious counts.",
+      "Get the reactions on one LinkedIn post by its URN — who reacted (name, headline, profile URL) and the reaction type. Organization page accounts only: LinkedIn does not share reactions on personal profiles.",
     inputSchema: z.object({
-      accountId: z.string().describe("The Zernio LinkedIn account ID"),
-      postId: z.string().optional().describe("Specific post ID to get reactions for"),
+      accountId: z.string().describe("The Zernio LinkedIn organization account ID"),
+      urn: z.string().describe("The LinkedIn post URN: urn:li:share:, urn:li:ugcPost: or urn:li:activity: plus its number"),
+      limit: z.number().int().min(1).optional().describe("Reactions per page"),
+      cursor: z.string().optional().describe("Cursor from the previous page"),
     }),
-    handler: async (args: { accountId: string; postId?: string }) => {
+    handler: async (args: { accountId: string; urn: string; limit?: number; cursor?: string }) => {
       return zernioRequest("GET", apiPath`/v1/accounts/${args.accountId}/linkedin-post-reactions`, undefined, {
-        postId: args.postId,
+        urn: args.urn,
+        limit: args.limit,
+        cursor: args.cursor,
       });
     },
   },

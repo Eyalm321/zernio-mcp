@@ -200,19 +200,8 @@ describe("analyticsTools", () => {
     });
 
     it("calls zernioRequest correctly", async () => {
-      await tool.handler({ accountId: "acc-123", postId: "post-1" });
-      expect(mockRequest).toHaveBeenCalledWith("GET", "/v1/analytics/content-decay", undefined, {
-        accountId: "acc-123",
-        postId: "post-1",
-      });
-    });
-
-    it("calls zernioRequest correctly without optional params", async () => {
       await tool.handler({ accountId: "acc-123" });
-      expect(mockRequest).toHaveBeenCalledWith("GET", "/v1/analytics/content-decay", undefined, {
-        accountId: "acc-123",
-        postId: undefined,
-      });
+      expect(mockRequest).toHaveBeenCalledWith("GET", "/v1/analytics/content-decay", undefined, { accountId: "acc-123" });
     });
   });
 
@@ -475,19 +464,13 @@ describe("analyticsTools", () => {
     });
 
     it("calls zernioRequest correctly", async () => {
-      await tool.handler({ accountId: "acc-123", dateFrom: "2024-01-01", dateTo: "2024-06-30" });
-      expect(mockRequest).toHaveBeenCalledWith("GET", "/v1/accounts/acc-123/linkedin-post-analytics", undefined, {
-        dateFrom: "2024-01-01",
-        dateTo: "2024-06-30",
-      });
+      await tool.handler({ accountId: "acc-123", urn: "urn:li:share:123" });
+      expect(mockRequest).toHaveBeenCalledWith("GET", "/v1/accounts/acc-123/linkedin-post-analytics", undefined, { urn: "urn:li:share:123" });
     });
 
-    it("calls zernioRequest correctly without optional params", async () => {
-      await tool.handler({ accountId: "acc-456" });
-      expect(mockRequest).toHaveBeenCalledWith("GET", "/v1/accounts/acc-456/linkedin-post-analytics", undefined, {
-        dateFrom: undefined,
-        dateTo: undefined,
-      });
+    it("requires urn", () => {
+      expect(tool.inputSchema.safeParse({ accountId: "acc-123" }).success).toBe(false);
+      expect(tool.inputSchema.safeParse({ accountId: "acc-123", urn: "urn:li:share:123" }).success).toBe(true);
     });
   });
 
@@ -509,17 +492,17 @@ describe("analyticsTools", () => {
     });
 
     it("calls zernioRequest correctly", async () => {
-      await tool.handler({ accountId: "acc-123", postId: "post-1" });
+      await tool.handler({ accountId: "acc-123", urn: "urn:li:share:123", limit: 10, cursor: "20" });
       expect(mockRequest).toHaveBeenCalledWith("GET", "/v1/accounts/acc-123/linkedin-post-reactions", undefined, {
-        postId: "post-1",
+        urn: "urn:li:share:123",
+        limit: 10,
+        cursor: "20",
       });
     });
 
-    it("calls zernioRequest correctly without optional params", async () => {
-      await tool.handler({ accountId: "acc-123" });
-      expect(mockRequest).toHaveBeenCalledWith("GET", "/v1/accounts/acc-123/linkedin-post-reactions", undefined, {
-        postId: undefined,
-      });
+    it("requires urn", () => {
+      expect(tool.inputSchema.safeParse({ accountId: "acc-123" }).success).toBe(false);
+      expect(tool.inputSchema.safeParse({ accountId: "acc-123", urn: "urn:li:share:123" }).success).toBe(true);
     });
   });
 
