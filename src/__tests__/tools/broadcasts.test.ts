@@ -86,6 +86,11 @@ describe("broadcastTools", () => {
       expect(mockRequest.mock.calls[0][2]!.segmentFilters).toEqual({ isSubscribed: false });
     });
 
+    it("sends the segment for tags alone", async () => {
+      await tool.handler({ profileId: "prof-1", accountId: "acc-1", platform: "sms", name: "Promo", message: "Hello!", tags: ["vip"] });
+      expect(mockRequest.mock.calls[0][2]!.segmentFilters).toEqual({ tags: ["vip"] });
+    });
+
     it("does not take whatsapp, which needs a message template", () => {
       const input = { profileId: "p", accountId: "a", name: "n", message: "m" };
       expect(tool.inputSchema.safeParse({ ...input, platform: "sms" }).success).toBe(true);

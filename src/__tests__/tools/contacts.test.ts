@@ -94,6 +94,11 @@ describe("contactTools", () => {
       expect(mockRequest).not.toHaveBeenCalled();
     });
 
+    it("takes a contact without any channel", async () => {
+      await tool.handler({ profileId: "prof-1", name: "John Doe" });
+      expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/contacts", { profileId: "prof-1", name: "John Doe" });
+    });
+
     it("refuses a displayIdentifier without a channel", async () => {
       await expect(
         tool.handler({ profileId: "prof-1", name: "John Doe", displayIdentifier: "@john" })

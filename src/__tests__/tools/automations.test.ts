@@ -69,6 +69,12 @@ describe("automationTools", () => {
       expect(tool.inputSchema.safeParse(input).success).toBe(false);
       expect(tool.inputSchema.safeParse({ ...input, keywords: [] }).success).toBe(true);
     });
+
+    it("refuses an empty platformPostId, which would mean every post", () => {
+      const input = { profileId: "p", accountId: "a", name: "n", keywords: ["price"] };
+      expect(tool.inputSchema.safeParse({ ...input, platformPostId: "178" }).success).toBe(true);
+      expect(tool.inputSchema.safeParse({ ...input, platformPostId: "" }).success).toBe(false);
+    });
   });
 
   describe("zernio_update_automation", () => {
@@ -91,6 +97,11 @@ describe("automationTools", () => {
     it("sends only the fields given", async () => {
       await tool.handler({ automationId: "auto-123", isActive: false });
       expect(JSON.stringify(mockRequest.mock.calls[0][2])).toBe('{"isActive":false}');
+    });
+
+    it("needs no keywords, and refuses an empty platformPostId, which would mean every post", () => {
+      expect(tool.inputSchema.safeParse({ automationId: "a", platformPostId: "179" }).success).toBe(true);
+      expect(tool.inputSchema.safeParse({ automationId: "a", platformPostId: "" }).success).toBe(false);
     });
   });
 
