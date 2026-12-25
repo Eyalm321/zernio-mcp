@@ -23,6 +23,15 @@ describe("redditTools", () => {
     expect(new Set(names).size).toBe(names.length);
   });
 
+  it.each([
+    ["zernio_search_reddit", { accountId: "a", query: "q" }],
+    ["zernio_get_reddit_feed", { accountId: "a", subreddit: "s" }],
+  ])("%s takes a limit up to 100", (name, input) => {
+    const { inputSchema } = redditTools.find((t) => t.name === name)!;
+    expect(inputSchema.safeParse({ ...input, limit: 100 }).success).toBe(true);
+    expect(inputSchema.safeParse({ ...input, limit: 101 }).success).toBe(false);
+  });
+
   describe("zernio_search_reddit", () => {
     const tool = redditTools.find((t) => t.name === "zernio_search_reddit")!;
 
