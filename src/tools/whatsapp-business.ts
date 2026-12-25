@@ -137,7 +137,7 @@ export const whatsappBusinessTools = [
   {
     name: "zernio_request_whatsapp_verification_code",
     description:
-      "Request the code that verifies a WhatsApp number. For a number bought through Zernio give phoneNumberId: Zernio reads the code itself. For your own number that Meta wants verified again give accountId: the code arrives on your phone, and zernio_verify_whatsapp_phone_number takes it (one request per 10 minutes).",
+      "Request the code that verifies a WhatsApp number. For a number bought through Zernio give phoneNumberId: Zernio reads the code itself. If Meta refuses a bought number that was never live, Zernio puts a different number on the same record and answers replaced: true with newPhoneNumber. For your own number that Meta wants verified again give accountId: the code arrives on your phone, and zernio_verify_whatsapp_phone_number takes it (one request per 10 minutes).",
     inputSchema: z.object({
       phoneNumberId: z.string().optional().describe("A number bought through Zernio: its ID from zernio_list_whatsapp_phone_numbers"),
       accountId: z.string().optional().describe("Your own number: the WhatsApp Business account ID"),
@@ -325,7 +325,7 @@ export const whatsappBusinessTools = [
   },
   {
     name: "zernio_delete_whatsapp_template",
-    description: "Permanently delete one language of a WhatsApp Business message template. For a template in several languages, call it once per language.",
+    description: "Permanently delete one language of a WhatsApp Business message template. For a template in several languages, call it once per language. The name of a deleted approved template cannot be used again for 30 days.",
     inputSchema: z.object({
       templateName: z.string().describe("The template name to delete"),
       accountId: z.string().describe("The WhatsApp Business account ID"),
@@ -369,7 +369,7 @@ export const whatsappBusinessTools = [
   },
   {
     name: "zernio_set_whatsapp_display_name",
-    description: "Set or update the display name of a WhatsApp Business profile.",
+    description: "Request a new display name for a WhatsApp Business profile. Meta reviews it first, usually within 1 to 3 business days; zernio_get_whatsapp_display_name shows the review status.",
     inputSchema: z.object({
       accountId: z.string().describe("The WhatsApp Business account ID"),
       displayName: z.string().describe("The new display name for the business profile"),
@@ -397,7 +397,7 @@ export const whatsappBusinessTools = [
   },
   {
     name: "zernio_update_whatsapp_flow",
-    description: "Update an existing WhatsApp Flow's metadata (e.g. name).",
+    description: "Rename a WhatsApp Flow that is still a draft. A published flow cannot be changed.",
     inputSchema: z.object({
       flowId: z.string().describe("The WhatsApp Flow ID to update"),
       accountId: z.string().describe("The WhatsApp Business account ID"),
@@ -423,7 +423,7 @@ export const whatsappBusinessTools = [
   },
   {
     name: "zernio_get_whatsapp_flow_json",
-    description: "Get the JSON definition of a WhatsApp Flow.",
+    description: "Get a temporary download URL (download_url) for the JSON definition of a WhatsApp Flow. The answer does not hold the JSON itself.",
     inputSchema: z.object({
       flowId: z.string().describe("The WhatsApp Flow ID"),
       accountId: z.string().describe("The WhatsApp Business account ID"),
@@ -612,7 +612,7 @@ export const whatsappBusinessTools = [
   },
   {
     name: "zernio_import_whatsapp_contacts",
-    description: "Import up to 1000 contacts with WhatsApp numbers at once. A contact that exists already is skipped.",
+    description: "Import up to 1000 contacts with WhatsApp numbers at once. A contact that exists already is skipped. A contact the API refuses, such as one with an invalid number, is listed in errors while the call still succeeds, so check errors.",
     inputSchema: z.object({
       profileId: z.string().describe("The profile ID the contacts belong to"),
       accountId: z.string().describe("The WhatsApp Business account ID"),

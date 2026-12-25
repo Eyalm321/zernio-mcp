@@ -327,9 +327,9 @@ describe("adsTools", () => {
 
     it("takes only the ages the API takes, and requires the ad account", () => {
       expect(tool.inputSchema.safeParse({ ...args, ageMin: 13, ageMax: 65 }).success).toBe(true);
-      expect(tool.inputSchema.safeParse({ ...args, ageMin: 12 }).success).toBe(false);
-      expect(tool.inputSchema.safeParse({ ...args, ageMax: 66 }).success).toBe(false);
-      expect(tool.inputSchema.safeParse({ ...args, adAccountId: undefined }).success).toBe(false);
+      for (const wrong of [{ ageMin: 12 }, { ageMin: 66 }, { ageMin: 20.5 }, { ageMax: 12 }, { ageMax: 66 }, { ageMax: 20.5 }, { adAccountId: undefined }]) {
+        expect(tool.inputSchema.safeParse({ ...args, ...wrong }).success, JSON.stringify(wrong)).toBe(false);
+      }
     });
 
     it("makes the caller say whether the ad goes live", () => {
@@ -445,7 +445,7 @@ describe("adsTools", () => {
     it("refuses input the API refuses", () => {
       const input = { accountId: "a", adAccountId: "ad", name: "n", goal: "traffic", budgetAmount: 5, budgetType: "daily", status: "PAUSED" };
       expect(tool.inputSchema.safeParse({ ...input, ageMin: 13, ageMax: 65, interests: [{ id: "1", name: "Fitness" }] }).success).toBe(true);
-      for (const wrong of [{ adAccountId: undefined }, { budgetAmount: 0 }, { ageMin: 12 }, { ageMax: 66 }, { interests: ["Fitness"] }]) {
+      for (const wrong of [{ adAccountId: undefined }, { budgetAmount: 0 }, { ageMin: 12 }, { ageMin: 66 }, { ageMin: 20.5 }, { ageMax: 12 }, { ageMax: 66 }, { ageMax: 20.5 }, { interests: ["Fitness"] }]) {
         expect(tool.inputSchema.safeParse({ ...input, ...wrong }).success, JSON.stringify(wrong)).toBe(false);
       }
     });

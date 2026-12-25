@@ -23,6 +23,36 @@ describe("whatsappBusinessTools", () => {
     expect(new Set(names).size).toBe(names.length);
   });
 
+  describe("input limits", () => {
+    const text = (length: number) => "x".repeat(length);
+    const phones = (count: number) => Array(count).fill("+14155550100");
+    const people = (count: number) => Array(count).fill({ name: "Alice", phoneNumber: "+14155550100" });
+    const group = { groupId: "g-1", accountId: "wa-1" };
+    const cases: Array<[string, Record<string, unknown>, Array<Record<string, unknown>>]> = [
+      ["zernio_create_whatsapp_template", { accountId: "wa-1", name: "welcome_1", category: "UTILITY", language: "es", body: "Hola" }, [{ name: "Welcome" }, { name: "1st" }, { name: "a-b" }]],
+      ["zernio_delete_whatsapp_template", { accountId: "wa-1", templateName: "welcome", language: "es" }, [{ language: undefined }, { language: "" }]],
+      ["zernio_list_whatsapp_phone_numbers", { status: "active" }, [{ status: "live" }]],
+      ["zernio_purchase_whatsapp_phone_number", { profileId: "p-1", country: "US", purchaseIntentId: text(100) }, [{ country: undefined }, { country: "U" }, { country: "USA" }, { purchaseIntentId: text(101) }]],
+      ["zernio_update_whatsapp_business_profile", { accountId: "wa-1", about: text(139), description: text(512), websites: ["a", "b"] }, [{ about: text(140) }, { description: text(513) }, { websites: ["a", "b", "c"] }]],
+      ["zernio_create_whatsapp_group", { accountId: "wa-1", subject: text(128), description: text(2048), joinApprovalMode: "auto_approve" }, [{ subject: text(129) }, { description: text(2049) }, { joinApprovalMode: "open" }]],
+      ["zernio_update_whatsapp_group", { ...group, subject: text(128), description: text(2048), joinApprovalMode: "approval_required" }, [{ subject: text(129) }, { description: text(2049) }, { joinApprovalMode: "open" }]],
+      ["zernio_add_whatsapp_group_participants", { ...group, phoneNumbers: phones(8) }, [{ phoneNumbers: [] }, { phoneNumbers: phones(9) }]],
+      ["zernio_remove_whatsapp_group_participants", { ...group, phoneNumbers: phones(1) }, [{ phoneNumbers: [] }]],
+      ["zernio_approve_whatsapp_group_join_requests", { ...group, phoneNumbers: phones(1) }, [{ phoneNumbers: [] }]],
+      ["zernio_reject_whatsapp_group_join_requests", { ...group, phoneNumbers: phones(1) }, [{ phoneNumbers: [] }]],
+      ["zernio_send_whatsapp_flow_message", { accountId: "wa-1", to: "+14155550100", flowId: "f-1", cta: text(20), body: "Hi" }, [{ cta: text(21) }]],
+      ["zernio_list_whatsapp_contacts", { accountId: "wa-1", limit: 200 }, [{ limit: 201 }]],
+      ["zernio_import_whatsapp_contacts", { profileId: "p-1", accountId: "wa-1", contacts: people(1000) }, [{ contacts: [] }, { contacts: people(1001) }]],
+    ];
+    it.each(cases)("%s takes the API's limits and refuses more", (name, fits, tooFar) => {
+      const { inputSchema } = whatsappBusinessTools.find((t) => t.name === name)!;
+      expect(inputSchema.safeParse(fits).success).toBe(true);
+      for (const wrong of tooFar) {
+        expect(inputSchema.safeParse({ ...fits, ...wrong }).success, JSON.stringify(wrong).slice(0, 80)).toBe(false);
+      }
+    });
+  });
+
   describe("zernio_get_whatsapp_business_profile", () => {
     const tool = whatsappBusinessTools.find((t) => t.name === "zernio_get_whatsapp_business_profile")!;
     it("exists with description", () => { expect(tool).toBeDefined(); expect(tool.description).toBeTruthy(); });
@@ -76,6 +106,10 @@ describe("whatsappBusinessTools", () => {
       expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/whatsapp/templates", {
         accountId: "wa-1", name: "hi", category: "UTILITY", language: "es", components: [{ type: "body", text: "Hola" }],
       });
+    });
+    it("sends no example for an empty list of samples", async () => {
+      await tool.handler({ accountId: "wa-1", name: "hi", category: "UTILITY", language: "es", body: "Hola", bodyExamples: [] });
+      expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/whatsapp/templates", expect.objectContaining({ components: [{ type: "body", text: "Hola" }] }));
     });
   });
 
