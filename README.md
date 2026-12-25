@@ -380,24 +380,24 @@ The comment actions (reply, private reply, like, hide, unhide, delete) all take 
 | `zernio_list_whatsapp_templates` | List message templates |
 | `zernio_create_whatsapp_template` | Create a message template |
 | `zernio_get_whatsapp_template` | Get template by name |
-| `zernio_update_whatsapp_template` | Update a template |
-| `zernio_delete_whatsapp_template` | Delete a template |
+| `zernio_update_whatsapp_template` | Replace a template's content (back to review) |
+| `zernio_delete_whatsapp_template` | Delete one language of a template |
 | `zernio_list_whatsapp_phone_numbers` | List registered phone numbers |
 | `zernio_get_whatsapp_phone_number` | Get phone number details |
-| `zernio_purchase_whatsapp_phone_number` | Purchase a phone number |
-| `zernio_release_whatsapp_phone_number` | Release a phone number |
+| `zernio_purchase_whatsapp_phone_number` | Buy a phone number (**spends money**, billed monthly) |
+| `zernio_release_whatsapp_phone_number` | Give up a bought phone number |
 | `zernio_request_whatsapp_verification_code` | Request verification code |
-| `zernio_verify_whatsapp_phone_number` | Verify a phone number |
+| `zernio_verify_whatsapp_phone_number` | Verify your own number with Meta's code |
 | `zernio_list_whatsapp_flows` | List interactive flows |
 | `zernio_create_whatsapp_flow` | Create a flow |
 | `zernio_get_whatsapp_flow` | Get flow details |
 | `zernio_update_whatsapp_flow` | Update a flow |
-| `zernio_delete_whatsapp_flow` | Delete a flow |
+| `zernio_delete_whatsapp_flow` | Delete a draft flow |
 | `zernio_publish_whatsapp_flow` | Publish a flow |
 | `zernio_deprecate_whatsapp_flow` | Deprecate a flow |
 | `zernio_upload_whatsapp_flow_json` | Upload flow JSON definition |
 | `zernio_get_whatsapp_flow_json` | Get flow JSON definition |
-| `zernio_send_whatsapp_flow_message` | Send a flow to a contact |
+| `zernio_send_whatsapp_flow_message` | Send a flow to a phone number |
 | `zernio_trigger_whatsapp_flow` | Trigger a flow for a contact |
 | `zernio_list_whatsapp_groups` | List WhatsApp groups |
 | `zernio_create_whatsapp_group` | Create a group |
@@ -415,7 +415,7 @@ The comment actions (reply, private reply, like, hide, unhide, delete) all take 
 | `zernio_create_whatsapp_contact` | Create a contact |
 | `zernio_get_whatsapp_contact` | Get contact details |
 | `zernio_update_whatsapp_contact` | Update a contact |
-| `zernio_delete_whatsapp_contact` | Delete a contact |
+| `zernio_delete_whatsapp_contact` | Delete a contact with all its channels |
 | `zernio_import_whatsapp_contacts` | Bulk import contacts |
 | `zernio_bulk_update_whatsapp_contacts` | Bulk update contacts |
 | `zernio_list_whatsapp_contact_groups` | List contact groups |
@@ -528,7 +528,7 @@ src/
     social.ts               # 33 tools - Twitter, sequences, webhooks, tags
     validation.ts           #  4 tools - content and media validation
     whatsapp-business.ts    # 44 tools - WhatsApp Business full suite
-  __tests__/                # 867 tests across 21 test files
+  __tests__/                # 873 tests across 21 test files
 ```
 
 ### Built With

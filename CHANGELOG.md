@@ -32,6 +32,15 @@
 - `zernio_create_campaign` requires `adAccountId` and takes `goal` instead of `objective`, and `budgetAmount` (optional, whole currency units) instead of `budget`. The campaign is created paused. `zernio_update_campaign_status` requires `platform`.
 - `zernio_create_ad` takes `interests` as `[{id, name}]` and requires `status` (`ACTIVE` or `PAUSED`): without it the API puts the ad live at once. `zernio_update_ad` takes `budgetAmount` and `budgetType` instead of `budget`.
 - `zernio_list_audiences` and `zernio_create_audience` require `adAccountId`; the second takes the API's audience types and their fields. `zernio_get_ad_interests` requires `accountId` and `query`.
+- `zernio_update_whatsapp_business_profile` takes `about`, `websites` (a list, at most two) and `vertical` instead of `displayName`, `website` and `category`; the display name has its own tool.
+- `zernio_create_whatsapp_template` and `zernio_update_whatsapp_template` gain `bodyExamples` and `headerExample`, the sample values of the variables. The update requires `body`, because the new content replaces the whole template, buttons and media included. The update and `zernio_get_whatsapp_template` gain `language`.
+- `zernio_delete_whatsapp_template` requires `language` and deletes that one: without it the API deletes the template in every language.
+- `zernio_purchase_whatsapp_phone_number` takes `profileId` and `country` instead of `accountId`, `countryCode` and `areaCode`, and gains `phoneNumber`, `purchaseIntentId` and `allowMultiple`. **It spends money:** every call failed before, and now it buys a number that is billed monthly.
+- `zernio_list_whatsapp_phone_numbers` takes `profileId` and `status` instead of `accountId`. The tools that read or release one number take only `phoneNumberId`.
+- `zernio_request_whatsapp_verification_code` takes `phoneNumberId` for a number bought through Zernio, or `accountId` for your own; `method` is optional. `zernio_verify_whatsapp_phone_number` drops `phoneNumberId`.
+- `zernio_create_whatsapp_group` and `zernio_update_whatsapp_group` take `subject` instead of `name`, and gain `description` and `joinApprovalMode`. A new group has no `participants`: people join by its invite link. The participant and join request tools take `phoneNumbers` instead of `participants` and `requestIds`.
+- `zernio_send_whatsapp_flow_message` takes `to` (a phone number), `cta` and `body` instead of `contactId`, and gains `header`, `footer`, `screen` and `draft`. `zernio_list_whatsapp_flows` and `zernio_get_whatsapp_flow` require `accountId`.
+- `zernio_create_whatsapp_contact` and `zernio_import_whatsapp_contacts` also require `profileId`. The tools that read, update or delete one WhatsApp contact take only `contactId`.
 - More optional inputs: `mediaType` (`zernio_get_tiktok_creator_info`), `boardName` and `playlistName` (the default board and playlist), `updateMask` (`zernio_update_gmb_food_menus`), `mediaFormat` and `description` (`zernio_upload_gmb_media`).
 - New optional inputs: `all` (`zernio_list_queue_slots`), `active` (create and update a queue), `name`, `setAsDefault` and `reshuffleExisting` (`zernio_update_queue_slot`), `accountId` (`zernio_validate_subreddit`), `role` (`zernio_create_invite_token`), `status` and `skip` (`zernio_get_automation_logs`), `profileId`, `platform` and `skip` (`zernio_list_broadcasts`), `profileId`, `maxRating`, `hasReply`, `sortOrder` and `cursor` (`zernio_list_reviews`). `content` is optional in the two post checks.
 
@@ -54,6 +63,8 @@
 - The Facebook and LinkedIn lists send their token in a header, so it stays out of request logs.
 - `zernio_list_facebook_pages_for_connect` leaves the access token of each Page out of its answer.
 - `zernio_boost_post`, `zernio_create_campaign`, `zernio_update_campaign_status`, `zernio_list_audiences`, `zernio_create_audience` and `zernio_get_ad_interests` left out fields the API requires, so every call failed. `zernio_update_ad` sent the budget, and `zernio_create_ad` the interests, in a form the API does not read (#64).
+- The WhatsApp template, phone number, group, flow and profile tools sent names the API does not read, or left out ones it requires; `zernio_upload_whatsapp_flow_json` called an endpoint the API does not have (#64).
+- The WhatsApp contact tools use `/v1/contacts`, the contacts of the documented API, so their IDs also work in the other contact tools. `zernio_delete_whatsapp_contact` therefore deletes the whole contact, with every channel it has (#64).
 - `zernio_get_account_health` with an `accountId` checks that account; the API ignored the ID and returned every account (#64).
 
 ## 2.8.0 (2026-12-24)
