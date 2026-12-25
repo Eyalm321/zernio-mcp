@@ -32,10 +32,11 @@ describe("queueTools", () => {
     });
 
     it("calls zernioRequest correctly", async () => {
-      await tool.handler({ date: "2024-01-15", accountIds: "acc-1,acc-2" });
+      await tool.handler({ profileId: "prof-1", queueId: "q-1", all: true });
       expect(mockRequest).toHaveBeenCalledWith("GET", "/v1/queue/slots", undefined, {
-        date: "2024-01-15",
-        accountIds: "acc-1,acc-2",
+        profileId: "prof-1",
+        queueId: "q-1",
+        all: true,
       });
     });
   });
@@ -49,11 +50,18 @@ describe("queueTools", () => {
     });
 
     it("calls zernioRequest correctly", async () => {
-      await tool.handler({ accountIds: ["acc-1"], times: ["09:00", "12:00"] });
-      expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/queue/slots", {
-        accountIds: ["acc-1"],
-        times: ["09:00", "12:00"],
-      });
+      const queue = { profileId: "prof-1", name: "Evenings", timezone: "America/New_York", slots: [{ dayOfWeek: 1, time: "09:00" }], active: true };
+      await tool.handler(queue);
+      expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/queue/slots", queue);
+    });
+
+    it("takes slot times as HH:mm on a day from 0 to 6", () => {
+      const slots = (dayOfWeek: number, time: string) => tool.inputSchema.shape.slots.safeParse([{ dayOfWeek, time }]).success;
+      expect(slots(0, "00:00")).toBe(true);
+      expect(slots(6, "23:59")).toBe(true);
+      expect(slots(7, "09:00")).toBe(false);
+      expect(slots(1, "24:00")).toBe(false);
+      expect(slots(1, "9:00")).toBe(false);
     });
   });
 
@@ -66,11 +74,20 @@ describe("queueTools", () => {
     });
 
     it("calls zernioRequest correctly", async () => {
-      await tool.handler({ slotId: "slot-1", time: "14:00" });
-      expect(mockRequest).toHaveBeenCalledWith("PUT", "/v1/queue/slots", {
-        slotId: "slot-1",
-        time: "14:00",
-      });
+      const queue = {
+        profileId: "prof-1", queueId: "q-1", timezone: "America/New_York", slots: [{ dayOfWeek: 1, time: "09:00" }],
+        name: "Mornings", active: true, setAsDefault: false, reshuffleExisting: true,
+      };
+      await tool.handler(queue);
+      expect(mockRequest).toHaveBeenCalledWith("PUT", "/v1/queue/slots", queue);
+    });
+
+    it.each([undefined, "", " "])("sends nothing without a queueId (%j): the API would rewrite the default queue", async (queueId) => {
+      expect(tool.inputSchema.shape.queueId.safeParse(queueId?.trim()).success).toBe(false);
+      await expect(
+        tool.handler({ profileId: "prof-1", queueId: queueId as string, timezone: "UTC", slots: [{ dayOfWeek: 1, time: "09:00" }] })
+      ).rejects.toThrow("queueId is required");
+      expect(mockRequest).not.toHaveBeenCalled();
     });
   });
 
@@ -83,10 +100,17 @@ describe("queueTools", () => {
     });
 
     it("calls zernioRequest correctly", async () => {
-      await tool.handler({ slotId: "slot-1" });
-      expect(mockRequest).toHaveBeenCalledWith("DELETE", "/v1/queue/slots", {
-        slotId: "slot-1",
+      await tool.handler({ profileId: "prof-1", queueId: "q-1" });
+      expect(mockRequest).toHaveBeenCalledWith("DELETE", "/v1/queue/slots", undefined, {
+        profileId: "prof-1",
+        queueId: "q-1",
       });
+    });
+
+    it.each([undefined, "", " "])("sends nothing without a queueId (%j): the API would delete every queue", async (queueId) => {
+      expect(tool.inputSchema.shape.queueId.safeParse(queueId?.trim()).success).toBe(false);
+      await expect(tool.handler({ profileId: "prof-1", queueId: queueId as string })).rejects.toThrow("queueId is required");
+      expect(mockRequest).not.toHaveBeenCalled();
     });
   });
 
@@ -99,10 +123,11 @@ describe("queueTools", () => {
     });
 
     it("calls zernioRequest correctly", async () => {
-      await tool.handler({ days: 7, accountIds: "acc-1" });
+      await tool.handler({ profileId: "prof-1", queueId: "q-1", count: 7 });
       expect(mockRequest).toHaveBeenCalledWith("GET", "/v1/queue/preview", undefined, {
-        days: 7,
-        accountIds: "acc-1",
+        profileId: "prof-1",
+        queueId: "q-1",
+        count: 7,
       });
     });
   });
@@ -116,9 +141,10 @@ describe("queueTools", () => {
     });
 
     it("calls zernioRequest correctly", async () => {
-      await tool.handler({ accountIds: "acc-1" });
+      await tool.handler({ profileId: "prof-1", queueId: "q-1" });
       expect(mockRequest).toHaveBeenCalledWith("GET", "/v1/queue/next-slot", undefined, {
-        accountIds: "acc-1",
+        profileId: "prof-1",
+        queueId: "q-1",
       });
     });
   });

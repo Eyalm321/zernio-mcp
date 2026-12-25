@@ -32,11 +32,8 @@ describe("validationTools", () => {
     });
 
     it("calls zernioRequest correctly", async () => {
-      await tool.handler({ content: "Hello world", platform: "twitter" });
-      expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/tools/validate/post-length", {
-        content: "Hello world",
-        platform: "twitter",
-      });
+      await (tool.handler as any)({ content: "Hello world" });
+      expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/tools/validate/post-length", { text: "Hello world" });
     });
   });
 
@@ -49,12 +46,9 @@ describe("validationTools", () => {
     });
 
     it("calls zernioRequest correctly", async () => {
-      await tool.handler({ content: "Check this out", platform: "instagram", mediaIds: ["m-1", "m-2"] });
-      expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/tools/validate/post", {
-        content: "Check this out",
-        platform: "instagram",
-        mediaIds: ["m-1", "m-2"],
-      });
+      const post = { content: "Check this out", platforms: [{ platform: "instagram", accountId: "acc-1" }], mediaItems: [{ type: "image" as const, url: "https://x/i.png" }] };
+      await (tool.handler as any)(post);
+      expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/tools/validate/post", post);
     });
   });
 
@@ -67,10 +61,8 @@ describe("validationTools", () => {
     });
 
     it("calls zernioRequest correctly", async () => {
-      await tool.handler({ mediaIds: ["m-1", "m-2"] });
-      expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/tools/validate/media", {
-        mediaIds: ["m-1", "m-2"],
-      });
+      await (tool.handler as any)({ url: "https://x/i.png" });
+      expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/tools/validate/media", { url: "https://x/i.png" });
     });
   });
 
@@ -83,9 +75,10 @@ describe("validationTools", () => {
     });
 
     it("calls zernioRequest correctly", async () => {
-      await tool.handler({ subreddit: "javascript" });
+      await (tool.handler as any)({ subreddit: "javascript", accountId: "acc-1" });
       expect(mockRequest).toHaveBeenCalledWith("GET", "/v1/tools/validate/subreddit", undefined, {
-        subreddit: "javascript",
+        name: "javascript",
+        accountId: "acc-1",
       });
     });
   });
