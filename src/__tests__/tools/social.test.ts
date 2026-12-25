@@ -38,7 +38,7 @@ describe("socialTools", () => {
     it("exists with description", () => { expect(tool).toBeDefined(); expect(tool.description).toBeTruthy(); });
     it("calls zernioRequest correctly", async () => {
       await tool.handler({ accountId: "acc-1", tweetId: "tw-1" });
-      expect(mockRequest).toHaveBeenCalledWith("DELETE", "/v1/twitter/retweet", { accountId: "acc-1", tweetId: "tw-1" });
+      expect(mockRequest).toHaveBeenCalledWith("DELETE", "/v1/twitter/retweet", undefined, { accountId: "acc-1", tweetId: "tw-1" });
     });
   });
 
@@ -47,7 +47,7 @@ describe("socialTools", () => {
     it("exists with description", () => { expect(tool).toBeDefined(); expect(tool.description).toBeTruthy(); });
     it("calls zernioRequest correctly", async () => {
       await tool.handler({ accountId: "acc-1", tweetId: "tw-1" });
-      expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/twitter/like", { accountId: "acc-1", tweetId: "tw-1" });
+      expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/inbox/posts/tw-1/like", { accountId: "acc-1" });
     });
   });
 
@@ -65,7 +65,7 @@ describe("socialTools", () => {
     it("exists with description", () => { expect(tool).toBeDefined(); expect(tool.description).toBeTruthy(); });
     it("calls zernioRequest correctly", async () => {
       await tool.handler({ accountId: "acc-1", tweetId: "tw-1" });
-      expect(mockRequest).toHaveBeenCalledWith("DELETE", "/v1/twitter/bookmark", { accountId: "acc-1", tweetId: "tw-1" });
+      expect(mockRequest).toHaveBeenCalledWith("DELETE", "/v1/twitter/bookmark", undefined, { accountId: "acc-1", tweetId: "tw-1" });
     });
   });
 
@@ -83,7 +83,7 @@ describe("socialTools", () => {
     it("exists with description", () => { expect(tool).toBeDefined(); expect(tool.description).toBeTruthy(); });
     it("calls zernioRequest correctly", async () => {
       await tool.handler({ accountId: "acc-1", targetUserId: "user-1" });
-      expect(mockRequest).toHaveBeenCalledWith("DELETE", "/v1/twitter/follow", { accountId: "acc-1", targetUserId: "user-1" });
+      expect(mockRequest).toHaveBeenCalledWith("DELETE", "/v1/twitter/follow", undefined, { accountId: "acc-1", targetUserId: "user-1" });
     });
   });
 
@@ -93,7 +93,7 @@ describe("socialTools", () => {
     it("exists with description", () => { expect(tool).toBeDefined(); expect(tool.description).toBeTruthy(); });
     it("calls zernioRequest correctly", async () => {
       await tool.handler({ accountId: "acc-1", targetId: "t3_abc" });
-      expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/social/reddit/upvote", { accountId: "acc-1", targetId: "t3_abc" });
+      expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/accounts/acc-1/reddit-vote", { thingId: "t3_abc", direction: 1 });
     });
   });
 
@@ -102,8 +102,19 @@ describe("socialTools", () => {
     it("exists with description", () => { expect(tool).toBeDefined(); expect(tool.description).toBeTruthy(); });
     it("calls zernioRequest correctly", async () => {
       await tool.handler({ accountId: "acc-1", subreddit: "test", title: "My Post", content: "Hello", url: undefined });
-      expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/social/reddit/submit", {
-        accountId: "acc-1", subreddit: "test", title: "My Post", content: "Hello", url: undefined,
+      expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/posts", {
+        content: "Hello",
+        publishNow: true,
+        platforms: [
+          { platform: "reddit", accountId: "acc-1", platformSpecificData: { subreddit: "test", title: "My Post", url: undefined } },
+        ],
+      });
+    });
+    it("sends the title as the text of a link post without one", async () => {
+      await tool.handler({ accountId: "acc-1", subreddit: "test", title: "My Link", url: "https://example.com" });
+      expect(mockRequest.mock.calls[0][2]).toMatchObject({
+        content: "My Link",
+        platforms: [{ platformSpecificData: { url: "https://example.com" } }],
       });
     });
   });
@@ -113,8 +124,10 @@ describe("socialTools", () => {
     const tool = socialTools.find((t) => t.name === "zernio_list_sequences")!;
     it("exists with description", () => { expect(tool).toBeDefined(); expect(tool.description).toBeTruthy(); });
     it("calls zernioRequest correctly", async () => {
-      await tool.handler({ accountId: "acc-1" });
-      expect(mockRequest).toHaveBeenCalledWith("GET", "/v1/sequences", undefined, { accountId: "acc-1" });
+      await tool.handler({ profileId: "prof-1", status: "active", limit: 10, offset: 20 });
+      expect(mockRequest).toHaveBeenCalledWith("GET", "/v1/sequences", undefined, {
+        profileId: "prof-1", status: "active", limit: 10, skip: 20,
+      });
     });
   });
 
@@ -131,10 +144,17 @@ describe("socialTools", () => {
     const tool = socialTools.find((t) => t.name === "zernio_create_sequence")!;
     it("exists with description", () => { expect(tool).toBeDefined(); expect(tool.description).toBeTruthy(); });
     it("calls zernioRequest correctly", async () => {
-      const steps = [{ message: "Hi!", delayDays: 0 }, { message: "Follow up", delayDays: 3 }];
-      await tool.handler({ name: "Welcome", accountId: "acc-1", steps });
+      const steps = [{ message: "Hi!", delayDays: 0 }, { message: "Follow up", delayDays: 1.5 }];
+      await tool.handler({ name: "Welcome", profileId: "prof-1", accountId: "acc-1", platform: "instagram", steps });
       expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/sequences", {
-        name: "Welcome", accountId: "acc-1", steps,
+        name: "Welcome",
+        profileId: "prof-1",
+        accountId: "acc-1",
+        platform: "instagram",
+        steps: [
+          { order: 0, delayMinutes: 0, message: { text: "Hi!" } },
+          { order: 1, delayMinutes: 2160, message: { text: "Follow up" } },
+        ],
       });
     });
   });
@@ -144,7 +164,7 @@ describe("socialTools", () => {
     it("exists with description", () => { expect(tool).toBeDefined(); expect(tool.description).toBeTruthy(); });
     it("calls zernioRequest correctly", async () => {
       await tool.handler({ sequenceId: "seq-1", contactId: "ct-1" });
-      expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/sequences/seq-1/enroll", { contactId: "ct-1" });
+      expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/sequences/seq-1/enroll", { contactIds: ["ct-1"] });
     });
   });
 
@@ -163,7 +183,7 @@ describe("socialTools", () => {
     it("exists with description", () => { expect(tool).toBeDefined(); expect(tool.description).toBeTruthy(); });
     it("calls zernioRequest correctly", async () => {
       await tool.handler({} as any);
-      expect(mockRequest).toHaveBeenCalledWith("GET", "/v1/webhooks");
+      expect(mockRequest).toHaveBeenCalledWith("GET", "/v1/webhooks/settings");
     });
   });
 
@@ -171,9 +191,9 @@ describe("socialTools", () => {
     const tool = socialTools.find((t) => t.name === "zernio_create_webhook")!;
     it("exists with description", () => { expect(tool).toBeDefined(); expect(tool.description).toBeTruthy(); });
     it("calls zernioRequest correctly", async () => {
-      await tool.handler({ url: "https://example.com/hook", events: ["message.received"], secret: "s3cret" });
-      expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/webhooks", {
-        url: "https://example.com/hook", events: ["message.received"], secret: "s3cret",
+      await tool.handler({ name: "My hook", url: "https://example.com/hook", events: ["message.received"], secret: "s3cret" });
+      expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/webhooks/settings", {
+        name: "My hook", url: "https://example.com/hook", events: ["message.received"], secret: "s3cret",
       });
     });
   });
@@ -183,7 +203,11 @@ describe("socialTools", () => {
     it("exists with description", () => { expect(tool).toBeDefined(); expect(tool.description).toBeTruthy(); });
     it("calls zernioRequest correctly", async () => {
       await tool.handler({ webhookId: "wh-1" });
-      expect(mockRequest).toHaveBeenCalledWith("DELETE", "/v1/webhooks/wh-1");
+      expect(mockRequest).toHaveBeenCalledWith("DELETE", "/v1/webhooks/settings", undefined, { webhookId: "wh-1" });
+    });
+    it("refuses an empty webhookId, which the client would leave out", async () => {
+      await expect(tool.handler({ webhookId: "" })).rejects.toThrow("webhookId is required");
+      expect(mockRequest).not.toHaveBeenCalled();
     });
   });
 
@@ -219,27 +243,50 @@ describe("socialTools", () => {
   describe("zernio_list_contact_tags", () => {
     const tool = socialTools.find((t) => t.name === "zernio_list_contact_tags")!;
     it("exists with description", () => { expect(tool).toBeDefined(); expect(tool.description).toBeTruthy(); });
-    it("calls zernioRequest correctly", async () => {
-      await tool.handler({} as any);
-      expect(mockRequest).toHaveBeenCalledWith("GET", "/v1/contacts/tags");
+    it("returns the tags the contact list reports", async () => {
+      mockRequest.mockResolvedValueOnce({ contacts: [], filters: { tags: ["lead", "vip"] } });
+      expect(await tool.handler({} as any)).toEqual({ tags: ["lead", "vip"] });
+      expect(mockRequest).toHaveBeenCalledWith("GET", "/v1/contacts", undefined, { limit: 1 });
     });
   });
 
   describe("zernio_add_contact_tag", () => {
     const tool = socialTools.find((t) => t.name === "zernio_add_contact_tag")!;
     it("exists with description", () => { expect(tool).toBeDefined(); expect(tool.description).toBeTruthy(); });
-    it("calls zernioRequest correctly", async () => {
+    it("writes the contact's tags back with the new one", async () => {
+      mockRequest.mockResolvedValueOnce({ contact: { tags: ["lead"] } });
       await tool.handler({ contactId: "ct-1", tag: "vip" });
-      expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/contacts/ct-1/tags", { tag: "vip" });
+      expect(mockRequest.mock.calls).toEqual([
+        ["GET", "/v1/contacts/ct-1"],
+        ["PATCH", "/v1/contacts/ct-1", { tags: ["lead", "vip"] }],
+      ]);
+    });
+    it("writes nothing when the contact has the tag", async () => {
+      mockRequest.mockResolvedValueOnce({ contact: { tags: ["vip"] } });
+      expect(await tool.handler({ contactId: "ct-1", tag: "vip" })).toEqual({ unchanged: true, tags: ["vip"] });
+      expect(mockRequest).toHaveBeenCalledTimes(1);
+    });
+    it("writes nothing when the answer holds no contact", async () => {
+      await expect(tool.handler({ contactId: "ct-1", tag: "vip" })).rejects.toThrow("no contact");
+      expect(mockRequest).toHaveBeenCalledTimes(1);
     });
   });
 
   describe("zernio_remove_contact_tag", () => {
     const tool = socialTools.find((t) => t.name === "zernio_remove_contact_tag")!;
     it("exists with description", () => { expect(tool).toBeDefined(); expect(tool.description).toBeTruthy(); });
-    it("calls zernioRequest correctly", async () => {
+    it("writes the contact's tags back without that one", async () => {
+      mockRequest.mockResolvedValueOnce({ contact: { tags: ["lead", "vip"] } });
       await tool.handler({ contactId: "ct-1", tag: "vip" });
-      expect(mockRequest).toHaveBeenCalledWith("DELETE", "/v1/contacts/ct-1/tags/vip");
+      expect(mockRequest.mock.calls).toEqual([
+        ["GET", "/v1/contacts/ct-1"],
+        ["PATCH", "/v1/contacts/ct-1", { tags: ["lead"] }],
+      ]);
+    });
+    it("writes nothing when the contact does not have the tag", async () => {
+      mockRequest.mockResolvedValueOnce({ contact: { tags: ["lead"] } });
+      expect(await tool.handler({ contactId: "ct-1", tag: "vip" })).toEqual({ unchanged: true, tags: ["lead"] });
+      expect(mockRequest).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -249,7 +296,7 @@ describe("socialTools", () => {
     it("exists with description", () => { expect(tool).toBeDefined(); expect(tool.description).toBeTruthy(); });
     it("calls zernioRequest correctly", async () => {
       await tool.handler({ accountId: "acc-1", tweetId: "tw-1" });
-      expect(mockRequest).toHaveBeenCalledWith("DELETE", "/v1/twitter/like", { accountId: "acc-1", tweetId: "tw-1" });
+      expect(mockRequest).toHaveBeenCalledWith("DELETE", "/v1/inbox/posts/tw-1/like", undefined, { accountId: "acc-1" });
     });
   });
 
@@ -261,8 +308,12 @@ describe("socialTools", () => {
       const steps = [{ message: "Updated msg", delayDays: 1 }];
       await tool.handler({ sequenceId: "seq-1", name: "Updated", steps });
       expect(mockRequest).toHaveBeenCalledWith("PATCH", "/v1/sequences/seq-1", {
-        name: "Updated", steps,
+        name: "Updated", steps: [{ order: 0, delayMinutes: 1440, message: { text: "Updated msg" } }],
       });
+    });
+    it("leaves the steps out of a rename", async () => {
+      await tool.handler({ sequenceId: "seq-1", name: "Renamed" });
+      expect(mockRequest).toHaveBeenCalledWith("PATCH", "/v1/sequences/seq-1", { name: "Renamed", steps: undefined });
     });
   });
 
@@ -298,7 +349,7 @@ describe("socialTools", () => {
     it("exists with description", () => { expect(tool).toBeDefined(); expect(tool.description).toBeTruthy(); });
     it("calls zernioRequest correctly", async () => {
       await tool.handler({ sequenceId: "seq-1", limit: 10, offset: 0 });
-      expect(mockRequest).toHaveBeenCalledWith("GET", "/v1/sequences/seq-1/enrollments", undefined, { limit: 10, offset: 0 });
+      expect(mockRequest).toHaveBeenCalledWith("GET", "/v1/sequences/seq-1/enrollments", undefined, { limit: 10, skip: 0 });
     });
   });
 
@@ -307,10 +358,14 @@ describe("socialTools", () => {
     const tool = socialTools.find((t) => t.name === "zernio_update_webhook")!;
     it("exists with description", () => { expect(tool).toBeDefined(); expect(tool.description).toBeTruthy(); });
     it("calls zernioRequest correctly", async () => {
-      await tool.handler({ url: "https://example.com/hook2", events: ["comment.created"], secret: "new-secret" });
+      await tool.handler({ webhookId: "wh-1", url: "https://example.com/hook2", events: ["comment.received"], isActive: false });
       expect(mockRequest).toHaveBeenCalledWith("PUT", "/v1/webhooks/settings", {
-        url: "https://example.com/hook2", events: ["comment.created"], secret: "new-secret",
+        webhookId: "wh-1", url: "https://example.com/hook2", events: ["comment.received"], isActive: false,
       });
+    });
+    it("refuses a call that names no webhook", async () => {
+      await expect(tool.handler({ webhookId: "", name: "x" })).rejects.toThrow("webhookId is required");
+      expect(mockRequest).not.toHaveBeenCalled();
     });
   });
 
@@ -318,8 +373,8 @@ describe("socialTools", () => {
     const tool = socialTools.find((t) => t.name === "zernio_test_webhook")!;
     it("exists with description", () => { expect(tool).toBeDefined(); expect(tool.description).toBeTruthy(); });
     it("calls zernioRequest correctly", async () => {
-      await tool.handler({ events: ["message.received"] });
-      expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/webhooks/test", { events: ["message.received"] });
+      await tool.handler({ webhookId: "wh-1", event: "message.received" });
+      expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/webhooks/test", { webhookId: "wh-1", event: "message.received" });
     });
   });
 
@@ -327,8 +382,10 @@ describe("socialTools", () => {
     const tool = socialTools.find((t) => t.name === "zernio_get_webhook_logs")!;
     it("exists with description", () => { expect(tool).toBeDefined(); expect(tool.description).toBeTruthy(); });
     it("calls zernioRequest correctly", async () => {
-      await tool.handler({ limit: 20, offset: 0, status: "failed" });
-      expect(mockRequest).toHaveBeenCalledWith("GET", "/v1/webhooks/logs", undefined, { limit: 20, offset: 0, status: "failed" });
+      await tool.handler({ limit: 20, offset: 40, status: "failed", webhookId: "wh-1" });
+      expect(mockRequest).toHaveBeenCalledWith("GET", "/v1/webhooks/logs", undefined, {
+        limit: 20, skip: 40, status: "failed", webhookId: "wh-1",
+      });
     });
   });
 
