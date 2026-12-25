@@ -141,44 +141,29 @@ describe("adsTools", () => {
       expect(tool.inputSchema).toBeDefined();
     });
 
-    it("calls zernioRequest correctly", async () => {
-      await tool.handler({
-        accountId: "ad-acc-1",
-        name: "Summer Sale",
-        objective: "traffic",
-        budget: 500,
-        budgetType: "daily" as const,
-        startDate: "2024-06-01",
-        endDate: "2024-06-30",
-      });
+    const args = { accountId: "acc-1", adAccountId: "act_1", name: "Summer Sale", goal: "traffic" as const };
+
+    it("sends the goal, the ad account and the budget", async () => {
+      await tool.handler({ ...args, budgetAmount: 500, budgetType: "lifetime", startDate: "2026-06-01", endDate: "2026-06-30" });
       expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/ads/campaigns", {
-        accountId: "ad-acc-1",
-        name: "Summer Sale",
-        objective: "traffic",
-        budget: 500,
-        budgetType: "daily",
-        startDate: "2024-06-01",
-        endDate: "2024-06-30",
+        ...args,
+        budgetAmount: 500,
+        budgetType: "lifetime",
+        startDate: "2026-06-01",
+        endDate: "2026-06-30",
       });
     });
 
-    it("calls zernioRequest correctly without optional params", async () => {
-      await tool.handler({
-        accountId: "ad-acc-1",
-        name: "Campaign",
-        objective: "awareness",
-        budget: 100,
-        budgetType: "lifetime" as const,
-      });
-      expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/ads/campaigns", {
-        accountId: "ad-acc-1",
-        name: "Campaign",
-        objective: "awareness",
-        budget: 100,
-        budgetType: "lifetime",
-        startDate: undefined,
-        endDate: undefined,
-      });
+    it("leaves the status out, so the campaign is created paused", async () => {
+      await tool.handler(args);
+      expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/ads/campaigns", args);
+      expect(mockRequest.mock.lastCall![2]).not.toHaveProperty("status");
+    });
+
+    it("takes the budget amount and type only together", async () => {
+      await expect(tool.handler({ ...args, budgetAmount: 500 })).rejects.toThrow(/go together/);
+      await expect(tool.handler({ ...args, budgetType: "daily" })).rejects.toThrow(/go together/);
+      expect(mockRequest).not.toHaveBeenCalled();
     });
   });
 
@@ -199,9 +184,10 @@ describe("adsTools", () => {
       expect(tool.inputSchema).toBeDefined();
     });
 
-    it("calls zernioRequest correctly", async () => {
-      await tool.handler({ campaignId: "camp-1", status: "paused" as const });
-      expect(mockRequest).toHaveBeenCalledWith("PUT", "/v1/ads/campaigns/camp-1/status", { status: "paused" });
+    it("names the platform", async () => {
+      await tool.handler({ campaignId: "camp-1", platform: "facebook", status: "paused" });
+      expect(mockRequest).toHaveBeenCalledWith("PUT", "/v1/ads/campaigns/camp-1/status", { status: "paused", platform: "facebook" });
+      expect(tool.inputSchema.safeParse({ campaignId: "camp-1", status: "paused" }).success).toBe(false);
     });
   });
 
@@ -301,26 +287,44 @@ describe("adsTools", () => {
       expect(tool.inputSchema).toBeDefined();
     });
 
-    it("calls zernioRequest correctly", async () => {
-      await tool.handler({ postId: "post-1", accountId: "ad-acc-1", budget: 50, duration: 7, audienceId: "aud-1" });
+    const args = {
+      postId: "post-1",
+      accountId: "acc-1",
+      adAccountId: "act_1",
+      name: "Boost",
+      goal: "engagement" as const,
+      budgetAmount: 50,
+      budgetType: "daily" as const,
+      status: "PAUSED" as const,
+    };
+
+    it("sends the budget, the status and no empty targeting", async () => {
+      await tool.handler(args);
+      expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/ads/boost", args);
+    });
+
+    it("sends the schedule, the targeting and the button", async () => {
+      const more = { startDate: "2026-06-01", endDate: "2026-06-08", callToAction: "SHOP_NOW", linkUrl: "https://example.com" };
+      await tool.handler({ ...args, ...more, budgetType: "lifetime", countries: ["US"], ageMin: 21 });
       expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/ads/boost", {
-        postId: "post-1",
-        accountId: "ad-acc-1",
-        budget: 50,
-        duration: 7,
-        audienceId: "aud-1",
+        ...args,
+        ...more,
+        budgetType: "lifetime",
+        targeting: { countries: ["US"], ageMin: 21 },
       });
     });
 
-    it("calls zernioRequest correctly without optional params", async () => {
-      await tool.handler({ postId: "post-1", accountId: "ad-acc-1", budget: 50, duration: 7 });
-      expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/ads/boost", {
-        postId: "post-1",
-        accountId: "ad-acc-1",
-        budget: 50,
-        duration: 7,
-        audienceId: undefined,
-      });
+    it("makes the caller say whether the ad goes live", () => {
+      const { status, ...withoutStatus } = args;
+      expect(status).toBe("PAUSED");
+      expect(tool.inputSchema.safeParse(args).success).toBe(true);
+      expect(tool.inputSchema.safeParse(withoutStatus).success).toBe(false);
+    });
+
+    it("refuses a budget of zero, and a lifetime budget without an end", async () => {
+      expect(tool.inputSchema.safeParse({ ...args, budgetAmount: 0 }).success).toBe(false);
+      await expect(tool.handler({ ...args, budgetType: "lifetime" })).rejects.toThrow(/endDate is required/);
+      expect(mockRequest).not.toHaveBeenCalled();
     });
   });
 
@@ -364,14 +368,10 @@ describe("adsTools", () => {
       expect(tool.inputSchema).toBeDefined();
     });
 
-    it("calls zernioRequest correctly", async () => {
-      await tool.handler({ accountId: "ad-acc-1" });
-      expect(mockRequest).toHaveBeenCalledWith("GET", "/v1/ads/audiences", undefined, { accountId: "ad-acc-1" });
-    });
-
-    it("calls zernioRequest correctly without optional params", async () => {
-      await tool.handler({});
-      expect(mockRequest).toHaveBeenCalledWith("GET", "/v1/ads/audiences", undefined, { accountId: undefined });
+    it("sends the connection and the ad account, both required", async () => {
+      await tool.handler({ accountId: "acc-1", adAccountId: "act_1" });
+      expect(mockRequest).toHaveBeenCalledWith("GET", "/v1/ads/audiences", undefined, { accountId: "acc-1", adAccountId: "act_1" });
+      expect(tool.inputSchema.safeParse({ accountId: "acc-1" }).success).toBe(false);
     });
   });
 
@@ -392,24 +392,21 @@ describe("adsTools", () => {
       expect(tool.inputSchema).toBeDefined();
     });
 
-    it("calls zernioRequest correctly", async () => {
-      await tool.handler({ accountId: "ad-acc-1", name: "Tech Lovers", type: "custom", description: "People who love tech" });
-      expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/ads/audiences", {
-        accountId: "ad-acc-1",
-        name: "Tech Lovers",
-        type: "custom",
-        description: "People who love tech",
-      });
+    it.each([
+      { type: "customer_list", description: "Buyers", customerFileSource: "USER_PROVIDED_ONLY" },
+      { type: "website", pixelId: "px-1", urlContains: "/shop", retentionDays: 30 },
+      { type: "lookalike", sourceAudienceId: "aud-1", country: "US", ratio: 0.01 },
+      { type: "meta_engagement", engagementSource: "page", sourceId: "page-1", retentionDays: 90 },
+    ] as const)("sends the fields of a $type audience", async (fields) => {
+      const args = { accountId: "acc-1", adAccountId: "act_1", name: "Audience", ...fields };
+      expect(tool.inputSchema.parse(args)).toEqual(args);
+      await tool.handler(args);
+      expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/ads/audiences", args);
     });
 
-    it("calls zernioRequest correctly without optional params", async () => {
-      await tool.handler({ accountId: "ad-acc-1", name: "Audience", type: "lookalike" });
-      expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/ads/audiences", {
-        accountId: "ad-acc-1",
-        name: "Audience",
-        type: "lookalike",
-        description: undefined,
-      });
+    it("requires the ad account and a known type", () => {
+      expect(tool.inputSchema.safeParse({ accountId: "acc-1", name: "A", type: "website" }).success).toBe(false);
+      expect(tool.inputSchema.safeParse({ accountId: "acc-1", adAccountId: "act_1", name: "A", type: "custom" }).success).toBe(false);
     });
   });
 
@@ -430,20 +427,21 @@ describe("adsTools", () => {
       expect(tool.inputSchema).toBeDefined();
     });
 
-    it("calls zernioRequest correctly", async () => {
-      await tool.handler({ query: "fitness" });
-      expect(mockRequest).toHaveBeenCalledWith("GET", "/v1/ads/interests", undefined, { query: "fitness" });
-    });
-
-    it("calls zernioRequest correctly without optional params", async () => {
-      await tool.handler({});
-      expect(mockRequest).toHaveBeenCalledWith("GET", "/v1/ads/interests", undefined, { query: undefined });
+    it("sends the search text as q, with the connection", async () => {
+      await tool.handler({ accountId: "acc-1", query: "fitness" });
+      expect(mockRequest).toHaveBeenCalledWith("GET", "/v1/ads/interests", undefined, { accountId: "acc-1", q: "fitness" });
     });
   });
 
   // 14. zernio_create_ad
   describe("zernio_create_ad", () => {
     const tool = adsTools.find((t: any) => t.name === "zernio_create_ad")!;
+
+    it("asks for the status, since the API goes live without it", () => {
+      const input = { accountId: "a", adAccountId: "ad", name: "n", goal: "traffic", budgetAmount: 5, budgetType: "daily" };
+      expect(tool.inputSchema.safeParse({ ...input, status: "PAUSED" }).success).toBe(true);
+      expect(tool.inputSchema.safeParse(input).success).toBe(false);
+    });
 
     it("exists with description", () => {
       expect(tool).toBeDefined();
@@ -458,6 +456,7 @@ describe("adsTools", () => {
         goal: "traffic",
         budgetAmount: 100,
         budgetType: "daily",
+        status: "PAUSED",
         currency: "USD",
         headline: "Buy Now",
         body: "Great deal",
@@ -467,7 +466,7 @@ describe("adsTools", () => {
         countries: ["US", "CA"],
         ageMin: 18,
         ageMax: 65,
-        interests: ["int-1"],
+        interests: [{ id: "int-1", name: "Fitness" }],
         endDate: "2024-12-31",
         audienceId: "aud-1",
       });
@@ -478,6 +477,7 @@ describe("adsTools", () => {
         goal: "traffic",
         budgetAmount: 100,
         budgetType: "daily",
+        status: "PAUSED",
         currency: "USD",
         headline: "Buy Now",
         body: "Great deal",
@@ -487,7 +487,7 @@ describe("adsTools", () => {
         countries: ["US", "CA"],
         ageMin: 18,
         ageMax: 65,
-        interests: ["int-1"],
+        interests: [{ id: "int-1", name: "Fitness" }],
         endDate: "2024-12-31",
         audienceId: "aud-1",
       });
@@ -549,9 +549,15 @@ describe("adsTools", () => {
       expect(tool.description).toBeTruthy();
     });
 
-    it("calls zernioRequest correctly", async () => {
-      await tool.handler({ adId: "ad-99", status: "paused", budget: 200, name: "Updated Ad" });
-      expect(mockRequest).toHaveBeenCalledWith("PUT", "/v1/ads/ad-99", { status: "paused", budget: 200, name: "Updated Ad" });
+    it("sends the budget as an object", async () => {
+      await tool.handler({ adId: "ad-99", status: "paused", budgetAmount: 200, budgetType: "daily", name: "Updated Ad" });
+      expect(mockRequest).toHaveBeenCalledWith("PUT", "/v1/ads/ad-99", { status: "paused", budget: { amount: 200, type: "daily" }, name: "Updated Ad" });
+    });
+
+    it("leaves the budget alone when none is given", async () => {
+      await tool.handler({ adId: "ad-99", status: "active" });
+      expect(mockRequest).toHaveBeenCalledWith("PUT", "/v1/ads/ad-99", { status: "active" });
+      await expect(tool.handler({ adId: "ad-99", budgetType: "daily" })).rejects.toThrow(/needs a budgetAmount/);
     });
   });
 

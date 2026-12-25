@@ -19,7 +19,8 @@ export async function zernioRequest<T>(
   method: string,
   path: string,
   body?: Record<string, unknown>,
-  params?: Record<string, string | number | boolean | undefined>
+  params?: Record<string, string | number | boolean | undefined>,
+  extraHeaders?: Record<string, string | undefined>
 ): Promise<T> {
   const url = apiUrl(path);
 
@@ -35,6 +36,9 @@ export async function zernioRequest<T>(
     Authorization: `Bearer ${getApiKey()}`,
     "Content-Type": "application/json",
   };
+  for (const [name, value] of Object.entries(extraHeaders ?? {})) {
+    if (value) headers[name] = value;
+  }
 
   const options: RequestInit = {
     method,

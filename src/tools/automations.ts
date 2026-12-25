@@ -62,7 +62,7 @@ export const automationTools = [
       name: z.string().describe("Automation name"),
       keywords: z.array(z.string()).describe("Keywords that trigger it. An empty list answers every comment"),
       matchMode,
-      platformPostId: z.string().optional().describe("Only comments on this post: the platform's own post ID, not the Zernio one. Default: every post of the account"),
+      platformPostId: z.string().min(1).optional().describe("Only comments on this post: the platform's own post ID, not the Zernio one. Default: every post of the account"),
       dmMessage: z.string().optional().describe("DM sent to the commenter (Instagram and Facebook only)"),
       commentReply: z.string().optional().describe("Public reply to the comment"),
       isActive: z.boolean().optional().describe("false creates it paused (default true)"),
@@ -83,7 +83,8 @@ export const automationTools = [
       name: z.string().optional().describe("New name"),
       keywords: z.array(z.string()).optional().describe("New keywords, replacing the whole list. An empty list answers every comment"),
       matchMode,
-      platformPostId: z.string().optional().describe("Bind it to another post: the platform's own post ID"),
+      // An empty value would make the automation answer comments on every post, so a slip must not pass.
+      platformPostId: z.string().min(1).optional().describe("Bind it to another post: the platform's own post ID. Cannot be empty: for every post, create a new automation without it"),
       dmMessage: z.string().optional().describe("New DM text (Instagram and Facebook only)"),
       commentReply: z.string().optional().describe("New public reply"),
       isActive: z.boolean().optional().describe("false pauses it. true resumes it, for comments posted from then on"),

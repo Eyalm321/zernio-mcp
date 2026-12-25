@@ -61,6 +61,10 @@ describe("profileTools", () => {
         name: "Marketing", accountIds: ["acc-1", "acc-2"],
       });
     });
+    it("asks for accountIds", () => {
+      expect(tool.inputSchema.safeParse({ name: "Marketing", accountIds: ["acc-1"] }).success).toBe(true);
+      expect(tool.inputSchema.safeParse({ name: "Marketing" }).success).toBe(false);
+    });
   });
 
   describe("zernio_update_account_group", () => {

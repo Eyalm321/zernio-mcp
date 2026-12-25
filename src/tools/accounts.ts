@@ -14,6 +14,14 @@ const specialHourPeriod = z.object({
   closed: z.boolean().optional(),
 });
 
+const gmbAttribute = z.object({
+  name: z.string().min(1),
+  valueType: z.enum(["ATTRIBUTE_VALUE_TYPE_UNSPECIFIED", "BOOL", "ENUM", "URL", "REPEATED_ENUM"]).optional(),
+  values: z.array(z.unknown()).optional(),
+  repeatedEnumValue: z.object({ setValues: z.array(z.string()).optional(), unsetValues: z.array(z.string()).optional() }).optional(),
+  uriValues: z.array(z.object({ uri: z.string() })).optional(),
+});
+
 /** Google's TimeOfDay for an "HH:MM" string: {hours, minutes}, minutes left out when 0 ("24:00" -> {hours: 24}). */
 export function toTimeOfDay(hhmm: string): { hours: number; minutes?: number } {
   const [h, m] = hhmm.split(":").map(Number);
@@ -74,7 +82,7 @@ export const accountTools = [
       accountId: z.string().optional().describe("Specific account ID to check (omit to check all accounts)"),
     }),
     handler: async (args: { accountId?: string }) => {
-      return zernioRequest("GET", "/v1/accounts/health", undefined, { accountId: args.accountId });
+      return zernioRequest("GET", args.accountId ? apiPath`/v1/accounts/${args.accountId}/health` : "/v1/accounts/health");
     },
   },
   {
@@ -154,9 +162,10 @@ export const accountTools = [
     description: "Get TikTok creator info for a connected TikTok account -- includes privacy settings and post limits.",
     inputSchema: z.object({
       accountId: z.string().describe("The Zernio TikTok account ID"),
+      mediaType: z.enum(["video", "photo"]).optional().describe("The kind of post to get the interaction settings for"),
     }),
-    handler: async (args: { accountId: string }) => {
-      return zernioRequest("GET", apiPath`/v1/accounts/${args.accountId}/tiktok-creator-info`);
+    handler: async (args: { accountId: string; mediaType?: "video" | "photo" }) => {
+      return zernioRequest("GET", apiPath`/v1/accounts/${args.accountId}/tiktok/creator-info`, undefined, { mediaType: args.mediaType });
     },
   },
   {
@@ -171,16 +180,20 @@ export const accountTools = [
   },
   {
     name: "zernio_set_messenger_menu",
-    description: "Set or update the Facebook Messenger persistent menu -- the quick-action buttons shown in your Messenger chat.",
+    description:
+      "Set the persistent menu of a Facebook Messenger or Instagram account -- the quick-action buttons shown in the chat. It replaces the whole menu, for every language. " +
+      "On Facebook the page needs a Get Started button first; without one the API answers 409.",
     inputSchema: z.object({
-      accountId: z.string().describe("The Zernio Facebook account ID"),
+      accountId: z.string().describe("The Zernio Facebook or Instagram account ID"),
       menuItems: z.array(z.object({
         title: z.string().describe("Menu item label"),
         payload: z.string().describe("Postback payload sent when user taps this item"),
-      })).describe("Menu items to show in the Messenger persistent menu"),
+      })).min(1).max(3).describe("Menu items to show, at most 3"),
     }),
     handler: async (args: { accountId: string; menuItems: Array<{ title: string; payload: string }> }) => {
-      return zernioRequest("POST", apiPath`/v1/accounts/${args.accountId}/messenger-menu`, { menuItems: args.menuItems });
+      // Meta's own format: one menu per locale, "default" for everyone without a menu of their own.
+      const menu = { locale: "default", composer_input_disabled: false, call_to_actions: args.menuItems.map(({ title, payload }) => ({ type: "postback", title, payload })) };
+      return zernioRequest("PUT", apiPath`/v1/accounts/${args.accountId}/messenger-menu`, { persistent_menu: [menu] });
     },
   },
   {
@@ -214,7 +227,7 @@ export const accountTools = [
       })).describe("List of bot commands to register"),
     }),
     handler: async (args: { accountId: string; commands: Array<{ command: string; description: string }> }) => {
-      return zernioRequest("POST", apiPath`/v1/accounts/${args.accountId}/telegram-commands`, { commands: args.commands });
+      return zernioRequest("PUT", apiPath`/v1/accounts/${args.accountId}/telegram-commands`, { commands: args.commands });
     },
   },
   {
@@ -243,12 +256,12 @@ export const accountTools = [
     inputSchema: z.object({
       accountId: z.string().describe("The Zernio Instagram account ID"),
       iceBreakers: z.array(z.object({
-        question: z.string().describe("The ice breaker question text"),
+        question: z.string().max(80).describe("The ice breaker question text, at most 80 characters"),
         payload: z.string().describe("Postback payload when user taps this question"),
-      })).describe("Ice breaker questions (max 4)"),
+      })).max(4).describe("Ice breaker questions (max 4)"),
     }),
     handler: async (args: { accountId: string; iceBreakers: Array<{ question: string; payload: string }> }) => {
-      return zernioRequest("POST", apiPath`/v1/accounts/${args.accountId}/instagram-ice-breakers`, { iceBreakers: args.iceBreakers });
+      return zernioRequest("PUT", apiPath`/v1/accounts/${args.accountId}/instagram-ice-breakers`, { ice_breakers: args.iceBreakers });
     },
   },
   {
@@ -305,13 +318,23 @@ export const accountTools = [
   },
   {
     name: "zernio_switch_linkedin_organization",
-    description: "Switch the active LinkedIn organization page for a connected LinkedIn account.",
+    description: "Switch a connected LinkedIn account between posting as the person and posting as an organization (company page). Posts go out under the new identity from then on.",
     inputSchema: z.object({
       accountId: z.string().describe("The Zernio LinkedIn account ID"),
-      organizationId: z.string().describe("The LinkedIn organization ID to switch to"),
+      accountType: z.enum(["personal", "organization"]).describe("Who the account posts as"),
+      organizationId: z.string().optional().describe("The LinkedIn organization ID (from zernio_get_linkedin_organizations). Required when accountType is organization"),
+      organizationName: z.string().optional().describe("The organization's name, from the same list. Required when accountType is organization"),
     }),
-    handler: async (args: { accountId: string; organizationId: string }) => {
-      return zernioRequest("PUT", apiPath`/v1/accounts/${args.accountId}/linkedin-organization`, { organizationId: args.organizationId });
+    handler: async (args: { accountId: string; accountType: "personal" | "organization"; organizationId?: string; organizationName?: string }) => {
+      const path = apiPath`/v1/accounts/${args.accountId}/linkedin-organization`;
+      if (args.accountType === "personal") return zernioRequest("PUT", path, { accountType: "personal" });
+      if (!args.organizationId || !args.organizationName) {
+        throw new Error("organizationId and organizationName are required when accountType is organization: take both from zernio_get_linkedin_organizations.");
+      }
+      return zernioRequest("PUT", path, {
+        accountType: "organization",
+        selectedOrganization: { id: args.organizationId, urn: `urn:li:organization:${args.organizationId}`, name: args.organizationName },
+      });
     },
   },
   {
@@ -320,42 +343,46 @@ export const accountTools = [
     inputSchema: z.object({
       accountId: z.string().describe("The Zernio Pinterest account ID"),
       boardId: z.string().describe("The Pinterest board ID to set as default"),
+      boardName: z.string().optional().describe("The board's name, to store with it"),
     }),
-    handler: async (args: { accountId: string; boardId: string }) => {
-      return zernioRequest("PUT", apiPath`/v1/accounts/${args.accountId}/pinterest-boards`, { boardId: args.boardId });
+    handler: async (args: { accountId: string; boardId: string; boardName?: string }) => {
+      return zernioRequest("PUT", apiPath`/v1/accounts/${args.accountId}/pinterest-boards`, { defaultBoardId: args.boardId, defaultBoardName: args.boardName });
     },
   },
   {
     name: "zernio_set_default_youtube_playlist",
-    description: "Set the default YouTube playlist for a connected YouTube account.",
+    description: "Store the default YouTube playlist of a connected YouTube account. Zernio does not add videos to it by itself: a post still has to name its playlist.",
     inputSchema: z.object({
       accountId: z.string().describe("The Zernio YouTube account ID"),
       playlistId: z.string().describe("The YouTube playlist ID to set as default"),
+      playlistName: z.string().optional().describe("The playlist's name, to store with it"),
     }),
-    handler: async (args: { accountId: string; playlistId: string }) => {
-      return zernioRequest("PUT", apiPath`/v1/accounts/${args.accountId}/youtube-playlists`, { playlistId: args.playlistId });
+    handler: async (args: { accountId: string; playlistId: string; playlistName?: string }) => {
+      return zernioRequest("PUT", apiPath`/v1/accounts/${args.accountId}/youtube-playlists`, { defaultPlaylistId: args.playlistId, defaultPlaylistName: args.playlistName });
     },
   },
   {
     name: "zernio_set_default_reddit_subreddit",
-    description: "Set the default subreddit for a connected Reddit account.",
+    description: "Set the default subreddit for a connected Reddit account. Zernio answers 503 while Reddit blocks third-party apps.",
     inputSchema: z.object({
       accountId: z.string().describe("The Zernio Reddit account ID"),
       subreddit: z.string().describe("The subreddit name to set as default (without r/)"),
     }),
     handler: async (args: { accountId: string; subreddit: string }) => {
-      return zernioRequest("PUT", apiPath`/v1/accounts/${args.accountId}/reddit-subreddits`, { subreddit: args.subreddit });
+      return zernioRequest("PUT", apiPath`/v1/accounts/${args.accountId}/reddit-subreddits`, { defaultSubreddit: args.subreddit });
     },
   },
   {
     name: "zernio_update_facebook_page",
-    description: "Update settings for the Facebook Page linked to a connected Facebook account.",
+    description:
+      "Switch which Facebook Page a connected account uses. DELETES DATA: for a Facebook account, Zernio permanently deletes what it stored for the old Page (conversations and messages, contacts only this account had, synced posts, follower history, its place in account groups). Switching back does not restore it. To keep both Pages, connect the second one as its own account instead. Posts, scheduled ones too, go to the new Page from then on. For a Meta Ads connection it only changes the Page ads run as. The Page itself on Facebook does not change.",
     inputSchema: z.object({
       accountId: z.string().describe("The Zernio Facebook account ID"),
-      settings: z.string().describe("JSON string of Facebook Page settings to update"),
+      pageId: z.string().describe("The ID of the Page to use (from zernio_get_facebook_page)"),
+      deleteOldPageData: z.literal(true).describe("Must be true: the user accepts that Zernio's stored data of the old Page is deleted for good"),
     }),
-    handler: async (args: { accountId: string; settings: string }) => {
-      return zernioRequest("PUT", apiPath`/v1/accounts/${args.accountId}/facebook-page`, { settings: args.settings });
+    handler: async (args: { accountId: string; pageId: string; deleteOldPageData: true }) => {
+      return zernioRequest("PUT", apiPath`/v1/accounts/${args.accountId}/facebook-page`, { selectedPageId: args.pageId });
     },
   },
   {
@@ -384,14 +411,17 @@ export const accountTools = [
   },
   {
     name: "zernio_update_gmb_food_menus",
-    description: "Update food menus for a Google My Business location.",
+    description: "Update the food menus of a Google My Business location. Send every menu you want to keep, not only the changed one.",
     inputSchema: z.object({
       accountId: z.string().describe("The Zernio Google Business account ID"),
       locationId: z.string().describe("The GMB location ID"),
-      menus: z.string().describe("JSON string of menu data to update"),
+      menus: z
+        .array(z.object({ labels: z.array(z.object({ displayName: z.string() }).loose()) }).loose())
+        .describe("The full list of menus, in the form zernio_get_gmb_food_menus returns: [{ labels: [{ displayName, description, languageCode }], sections: [{ labels, items }], cuisines, sourceUrl }]"),
+      updateMask: z.string().optional().describe("Field mask for a partial update, e.g. 'menus'"),
     }),
-    handler: async (args: { accountId: string; locationId: string; menus: string }) => {
-      return zernioRequest("PUT", apiPath`/v1/accounts/${args.accountId}/gmb-food-menus`, { locationId: args.locationId, menus: args.menus });
+    handler: async (args: { accountId: string; locationId: string; menus: Record<string, unknown>[]; updateMask?: string }) => {
+      return zernioRequest("PUT", apiPath`/v1/accounts/${args.accountId}/gmb-food-menus`, { menus: args.menus, updateMask: args.updateMask }, { locationId: args.locationId });
     },
   },
   {
@@ -488,10 +518,19 @@ export const accountTools = [
       accountId: z.string().describe("The Zernio Google Business account ID"),
       locationId: z.string().describe("The GMB location ID"),
       mediaUrl: z.string().describe("Public URL of the media file to upload"),
-      category: z.string().describe("Media category (e.g. 'COVER', 'PROFILE', 'ADDITIONAL', 'INTERIOR', 'EXTERIOR', 'FOOD_AND_DRINK')"),
+      category: z
+        .enum(["CATEGORY_UNSPECIFIED", "COVER", "PROFILE", "LOGO", "EXTERIOR", "INTERIOR", "PRODUCT", "FOOD_AND_DRINK", "MENU", "COMMON_AREA", "ROOMS", "TEAMS", "AT_WORK", "ADDITIONAL"])
+        .describe("Where the photo appears on the listing"),
+      mediaFormat: z.enum(["PHOTO", "VIDEO"]).optional().describe("Whether the file is a photo or a video"),
+      description: z.string().optional().describe("Description of the photo"),
     }),
-    handler: async (args: { accountId: string; locationId: string; mediaUrl: string; category: string }) => {
-      return zernioRequest("POST", apiPath`/v1/accounts/${args.accountId}/gmb-media`, { locationId: args.locationId, mediaUrl: args.mediaUrl, category: args.category });
+    handler: async (args: { accountId: string; locationId: string; mediaUrl: string; category: string; mediaFormat?: "PHOTO" | "VIDEO"; description?: string }) => {
+      return zernioRequest(
+        "POST",
+        apiPath`/v1/accounts/${args.accountId}/gmb-media`,
+        { sourceUrl: args.mediaUrl, category: args.category, mediaFormat: args.mediaFormat, description: args.description },
+        { locationId: args.locationId },
+      );
     },
   },
   {
@@ -503,7 +542,7 @@ export const accountTools = [
       mediaId: z.string().describe("The media item ID to delete"),
     }),
     handler: async (args: { accountId: string; locationId: string; mediaId: string }) => {
-      return zernioRequest("DELETE", apiPath`/v1/accounts/${args.accountId}/gmb-media`, { locationId: args.locationId, mediaId: args.mediaId });
+      return zernioRequest("DELETE", apiPath`/v1/accounts/${args.accountId}/gmb-media`, undefined, { locationId: args.locationId, mediaId: args.mediaId });
     },
   },
   {
@@ -519,14 +558,22 @@ export const accountTools = [
   },
   {
     name: "zernio_update_gmb_attributes",
-    description: "Update business attributes for a Google My Business location.",
+    description: "Update business attributes for a Google My Business location. Only the attributes you pass change; attributeMask is built from their names.",
     inputSchema: z.object({
       accountId: z.string().describe("The Zernio Google Business account ID"),
       locationId: z.string().describe("The GMB location ID"),
-      attributes: z.string().describe("JSON string of attributes to update"),
+      attributes: z
+        .array(gmbAttribute)
+        .min(1)
+        .describe("The attributes to set, in the form zernio_get_gmb_attributes returns, e.g. [{ name: 'has_delivery', valueType: 'BOOL', values: [true] }]"),
     }),
-    handler: async (args: { accountId: string; locationId: string; attributes: string }) => {
-      return zernioRequest("PUT", apiPath`/v1/accounts/${args.accountId}/gmb-attributes`, { locationId: args.locationId, attributes: args.attributes });
+    handler: async (args: { accountId: string; locationId: string; attributes: z.infer<typeof gmbAttribute>[] }) => {
+      return zernioRequest(
+        "PUT",
+        apiPath`/v1/accounts/${args.accountId}/gmb-attributes`,
+        { attributes: args.attributes, attributeMask: args.attributes.map((a) => a.name).join(",") },
+        { locationId: args.locationId },
+      );
     },
   },
   {
@@ -546,11 +593,13 @@ export const accountTools = [
     inputSchema: z.object({
       accountId: z.string().describe("The Zernio Google Business account ID"),
       locationId: z.string().describe("The GMB location ID"),
-      actionType: z.string().describe("The action type (e.g. 'ORDER', 'BOOK', 'SHOP')"),
+      actionType: z
+        .enum(["APPOINTMENT", "ONLINE_APPOINTMENT", "DINING_RESERVATION", "FOOD_ORDERING", "FOOD_DELIVERY", "FOOD_TAKEOUT", "SHOP_ONLINE"])
+        .describe("The action type"),
       url: z.string().describe("The URL for the action link"),
     }),
     handler: async (args: { accountId: string; locationId: string; actionType: string; url: string }) => {
-      return zernioRequest("POST", apiPath`/v1/accounts/${args.accountId}/gmb-place-actions`, { locationId: args.locationId, actionType: args.actionType, url: args.url });
+      return zernioRequest("POST", apiPath`/v1/accounts/${args.accountId}/gmb-place-actions`, { placeActionType: args.actionType, uri: args.url }, { locationId: args.locationId });
     },
   },
   {
@@ -559,10 +608,10 @@ export const accountTools = [
     inputSchema: z.object({
       accountId: z.string().describe("The Zernio Google Business account ID"),
       locationId: z.string().describe("The GMB location ID"),
-      actionId: z.string().describe("The place action ID to delete"),
+      name: z.string().describe("The link's resource name from zernio_get_gmb_place_actions, e.g. locations/123/placeActionLinks/456"),
     }),
-    handler: async (args: { accountId: string; locationId: string; actionId: string }) => {
-      return zernioRequest("DELETE", apiPath`/v1/accounts/${args.accountId}/gmb-place-actions`, { locationId: args.locationId, actionId: args.actionId });
+    handler: async (args: { accountId: string; locationId: string; name: string }) => {
+      return zernioRequest("DELETE", apiPath`/v1/accounts/${args.accountId}/gmb-place-actions`, undefined, { locationId: args.locationId, name: args.name });
     },
   },
 ];

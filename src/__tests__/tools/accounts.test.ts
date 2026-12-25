@@ -93,12 +93,12 @@ describe("accountTools", () => {
 
     it("calls zernioRequest correctly", async () => {
       await tool.handler({ accountId: "acc-123" });
-      expect(mockRequest).toHaveBeenCalledWith("GET", "/v1/accounts/health", undefined, { accountId: "acc-123" });
+      expect(mockRequest).toHaveBeenCalledWith("GET", "/v1/accounts/acc-123/health");
     });
 
-    it("calls zernioRequest correctly without optional params", async () => {
+    it("checks every account without an accountId", async () => {
       await tool.handler({});
-      expect(mockRequest).toHaveBeenCalledWith("GET", "/v1/accounts/health", undefined, { accountId: undefined });
+      expect(mockRequest).toHaveBeenCalledWith("GET", "/v1/accounts/health");
     });
   });
 
@@ -286,8 +286,8 @@ describe("accountTools", () => {
     });
 
     it("calls zernioRequest correctly", async () => {
-      await tool.handler({ accountId: "acc-123" });
-      expect(mockRequest).toHaveBeenCalledWith("GET", "/v1/accounts/acc-123/tiktok-creator-info");
+      await tool.handler({ accountId: "acc-123", mediaType: "photo" });
+      expect(mockRequest).toHaveBeenCalledWith("GET", "/v1/accounts/acc-123/tiktok/creator-info", undefined, { mediaType: "photo" });
     });
   });
 
@@ -331,10 +331,26 @@ describe("accountTools", () => {
       expect(tool.inputSchema).toBeDefined();
     });
 
-    it("calls zernioRequest correctly", async () => {
+    it("sends the items as one default menu in Meta's format", async () => {
       const menuItems = [{ title: "Help", payload: "HELP" }, { title: "FAQ", payload: "FAQ" }];
       await tool.handler({ accountId: "acc-123", menuItems });
-      expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/accounts/acc-123/messenger-menu", { menuItems });
+      expect(mockRequest).toHaveBeenCalledWith("PUT", "/v1/accounts/acc-123/messenger-menu", {
+        persistent_menu: [
+          {
+            locale: "default",
+            composer_input_disabled: false,
+            call_to_actions: [
+              { type: "postback", title: "Help", payload: "HELP" },
+              { type: "postback", title: "FAQ", payload: "FAQ" },
+            ],
+          },
+        ],
+      });
+    });
+
+    it("takes one to three items", () => {
+      const items = (n: number) => ({ accountId: "a", menuItems: Array(n).fill({ title: "Help", payload: "HELP" }) });
+      expect([0, 1, 3, 4].map((n) => tool.inputSchema.safeParse(items(n)).success)).toEqual([false, true, true, false]);
     });
   });
 
@@ -404,7 +420,7 @@ describe("accountTools", () => {
     it("calls zernioRequest correctly", async () => {
       const commands = [{ command: "start", description: "Start the bot" }, { command: "help", description: "Get help" }];
       await tool.handler({ accountId: "acc-123", commands });
-      expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/accounts/acc-123/telegram-commands", { commands });
+      expect(mockRequest).toHaveBeenCalledWith("PUT", "/v1/accounts/acc-123/telegram-commands", { commands });
     });
   });
 
@@ -474,7 +490,14 @@ describe("accountTools", () => {
     it("calls zernioRequest correctly", async () => {
       const iceBreakers = [{ question: "What are your hours?", payload: "HOURS" }];
       await tool.handler({ accountId: "acc-123", iceBreakers });
-      expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/accounts/acc-123/instagram-ice-breakers", { iceBreakers });
+      expect(mockRequest).toHaveBeenCalledWith("PUT", "/v1/accounts/acc-123/instagram-ice-breakers", { ice_breakers: iceBreakers });
+    });
+
+    it("refuses a fifth question and one over 80 characters", () => {
+      const input = (n: number, question: string) => ({ accountId: "a", iceBreakers: Array(n).fill({ question, payload: "P" }) });
+      expect(tool.inputSchema.safeParse(input(4, "q".repeat(80))).success).toBe(true);
+      expect(tool.inputSchema.safeParse(input(5, "q")).success).toBe(false);
+      expect(tool.inputSchema.safeParse(input(1, "q".repeat(81))).success).toBe(false);
     });
   });
 
@@ -570,9 +593,23 @@ describe("accountTools", () => {
       expect(tool.description).toBeTruthy();
     });
 
-    it("calls zernioRequest correctly", async () => {
-      await tool.handler({ accountId: "acc-123", organizationId: "org-456" });
-      expect(mockRequest).toHaveBeenCalledWith("PUT", "/v1/accounts/acc-123/linkedin-organization", { organizationId: "org-456" });
+    it("switches to an organization", async () => {
+      await tool.handler({ accountId: "acc-123", accountType: "organization", organizationId: "456", organizationName: "Acme" });
+      expect(mockRequest).toHaveBeenCalledWith("PUT", "/v1/accounts/acc-123/linkedin-organization", {
+        accountType: "organization",
+        selectedOrganization: { id: "456", urn: "urn:li:organization:456", name: "Acme" },
+      });
+    });
+
+    it("switches back to the person", async () => {
+      await tool.handler({ accountId: "acc-123", accountType: "personal" });
+      expect(mockRequest).toHaveBeenCalledWith("PUT", "/v1/accounts/acc-123/linkedin-organization", { accountType: "personal" });
+    });
+
+    it("asks for the organization's ID and name", async () => {
+      await expect(tool.handler({ accountId: "acc-123", accountType: "organization", organizationId: "456" })).rejects.toThrow(/organizationName are required/);
+      await expect(tool.handler({ accountId: "acc-123", accountType: "organization", organizationName: "Acme" })).rejects.toThrow(/organizationName are required/);
+      expect(mockRequest).not.toHaveBeenCalled();
     });
   });
 
@@ -586,8 +623,8 @@ describe("accountTools", () => {
     });
 
     it("calls zernioRequest correctly", async () => {
-      await tool.handler({ accountId: "acc-123", boardId: "board-789" });
-      expect(mockRequest).toHaveBeenCalledWith("PUT", "/v1/accounts/acc-123/pinterest-boards", { boardId: "board-789" });
+      await tool.handler({ accountId: "acc-123", boardId: "board-789", boardName: "Recipes" });
+      expect(mockRequest).toHaveBeenCalledWith("PUT", "/v1/accounts/acc-123/pinterest-boards", { defaultBoardId: "board-789", defaultBoardName: "Recipes" });
     });
   });
 
@@ -601,8 +638,8 @@ describe("accountTools", () => {
     });
 
     it("calls zernioRequest correctly", async () => {
-      await tool.handler({ accountId: "acc-123", playlistId: "pl-456" });
-      expect(mockRequest).toHaveBeenCalledWith("PUT", "/v1/accounts/acc-123/youtube-playlists", { playlistId: "pl-456" });
+      await tool.handler({ accountId: "acc-123", playlistId: "pl-456", playlistName: "Shorts" });
+      expect(mockRequest).toHaveBeenCalledWith("PUT", "/v1/accounts/acc-123/youtube-playlists", { defaultPlaylistId: "pl-456", defaultPlaylistName: "Shorts" });
     });
   });
 
@@ -617,7 +654,7 @@ describe("accountTools", () => {
 
     it("calls zernioRequest correctly", async () => {
       await tool.handler({ accountId: "acc-123", subreddit: "typescript" });
-      expect(mockRequest).toHaveBeenCalledWith("PUT", "/v1/accounts/acc-123/reddit-subreddits", { subreddit: "typescript" });
+      expect(mockRequest).toHaveBeenCalledWith("PUT", "/v1/accounts/acc-123/reddit-subreddits", { defaultSubreddit: "typescript" });
     });
   });
 
@@ -631,8 +668,16 @@ describe("accountTools", () => {
     });
 
     it("calls zernioRequest correctly", async () => {
-      await tool.handler({ accountId: "acc-123", settings: '{"name":"My Page"}' });
-      expect(mockRequest).toHaveBeenCalledWith("PUT", "/v1/accounts/acc-123/facebook-page", { settings: '{"name":"My Page"}' });
+      await tool.handler({ accountId: "acc-123", pageId: "page-7", deleteOldPageData: true });
+      expect(mockRequest).toHaveBeenCalledWith("PUT", "/v1/accounts/acc-123/facebook-page", { selectedPageId: "page-7" });
+    });
+
+    it("asks to accept the deletion of the old Page's data", () => {
+      const input = { accountId: "acc-123", pageId: "page-7" };
+      expect(tool.description).toContain("permanently deletes");
+      expect(tool.inputSchema.safeParse({ ...input, deleteOldPageData: true }).success).toBe(true);
+      expect(tool.inputSchema.safeParse({ ...input, deleteOldPageData: false }).success).toBe(false);
+      expect(tool.inputSchema.safeParse(input).success).toBe(false);
     });
   });
 
@@ -676,8 +721,14 @@ describe("accountTools", () => {
     });
 
     it("calls zernioRequest correctly", async () => {
-      await tool.handler({ accountId: "acc-123", locationId: "loc-1", menus: '{"items":[]}' });
-      expect(mockRequest).toHaveBeenCalledWith("PUT", "/v1/accounts/acc-123/gmb-food-menus", { locationId: "loc-1", menus: '{"items":[]}' });
+      const menus = [{ labels: [{ displayName: "Lunch", languageCode: "en" }], sections: [{ labels: [{ displayName: "Soups" }] }], cuisines: ["AMERICAN"] }];
+      const input = tool.inputSchema.parse({ accountId: "acc-123", locationId: "loc-1", menus, updateMask: "menus" });
+      await tool.handler(input as any);
+      expect(mockRequest).toHaveBeenCalledWith("PUT", "/v1/accounts/acc-123/gmb-food-menus", { menus, updateMask: "menus" }, { locationId: "loc-1" });
+    });
+
+    it("refuses a JSON string", () => {
+      expect(tool.inputSchema.safeParse({ accountId: "a", locationId: "l", menus: "[]" }).success).toBe(false);
     });
   });
 
@@ -807,8 +858,13 @@ describe("accountTools", () => {
     });
 
     it("calls zernioRequest correctly", async () => {
-      await tool.handler({ accountId: "acc-123", locationId: "loc-1", mediaUrl: "https://example.com/photo.jpg", category: "COVER" });
-      expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/accounts/acc-123/gmb-media", { locationId: "loc-1", mediaUrl: "https://example.com/photo.jpg", category: "COVER" });
+      await tool.handler({ accountId: "acc-123", locationId: "loc-1", mediaUrl: "https://example.com/photo.jpg", category: "COVER", mediaFormat: "PHOTO", description: "Front" });
+      expect(mockRequest).toHaveBeenCalledWith(
+        "POST",
+        "/v1/accounts/acc-123/gmb-media",
+        { sourceUrl: "https://example.com/photo.jpg", category: "COVER", mediaFormat: "PHOTO", description: "Front" },
+        { locationId: "loc-1" },
+      );
     });
   });
 
@@ -823,7 +879,7 @@ describe("accountTools", () => {
 
     it("calls zernioRequest correctly", async () => {
       await tool.handler({ accountId: "acc-123", locationId: "loc-1", mediaId: "media-99" });
-      expect(mockRequest).toHaveBeenCalledWith("DELETE", "/v1/accounts/acc-123/gmb-media", { locationId: "loc-1", mediaId: "media-99" });
+      expect(mockRequest).toHaveBeenCalledWith("DELETE", "/v1/accounts/acc-123/gmb-media", undefined, { locationId: "loc-1", mediaId: "media-99" });
     });
   });
 
@@ -851,9 +907,23 @@ describe("accountTools", () => {
       expect(tool.description).toBeTruthy();
     });
 
-    it("calls zernioRequest correctly", async () => {
-      await tool.handler({ accountId: "acc-123", locationId: "loc-1", attributes: '{"wifi":true}' });
-      expect(mockRequest).toHaveBeenCalledWith("PUT", "/v1/accounts/acc-123/gmb-attributes", { locationId: "loc-1", attributes: '{"wifi":true}' });
+    it("builds attributeMask from the attribute names", async () => {
+      const attributes = [
+        { name: "has_delivery", valueType: "BOOL" as const, values: [true] },
+        { name: "pay_credit_card_types_accepted", valueType: "REPEATED_ENUM" as const, repeatedEnumValue: { setValues: ["visa"] } },
+      ];
+      await tool.handler({ accountId: "acc-123", locationId: "loc-1", attributes });
+      expect(mockRequest).toHaveBeenCalledWith(
+        "PUT",
+        "/v1/accounts/acc-123/gmb-attributes",
+        { attributes, attributeMask: "has_delivery,pay_credit_card_types_accepted" },
+        { locationId: "loc-1" },
+      );
+    });
+
+    it("refuses an empty list and a JSON string", () => {
+      expect(tool.inputSchema.safeParse({ accountId: "a", locationId: "l", attributes: [] }).success).toBe(false);
+      expect(tool.inputSchema.safeParse({ accountId: "a", locationId: "l", attributes: '{"wifi":true}' }).success).toBe(false);
     });
   });
 
@@ -882,8 +952,8 @@ describe("accountTools", () => {
     });
 
     it("calls zernioRequest correctly", async () => {
-      await tool.handler({ accountId: "acc-123", locationId: "loc-1", actionType: "ORDER", url: "https://order.example.com" });
-      expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/accounts/acc-123/gmb-place-actions", { locationId: "loc-1", actionType: "ORDER", url: "https://order.example.com" });
+      await tool.handler({ accountId: "acc-123", locationId: "loc-1", actionType: "FOOD_ORDERING", url: "https://order.example.com" });
+      expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/accounts/acc-123/gmb-place-actions", { placeActionType: "FOOD_ORDERING", uri: "https://order.example.com" }, { locationId: "loc-1" });
     });
   });
 
@@ -897,8 +967,8 @@ describe("accountTools", () => {
     });
 
     it("calls zernioRequest correctly", async () => {
-      await tool.handler({ accountId: "acc-123", locationId: "loc-1", actionId: "action-55" });
-      expect(mockRequest).toHaveBeenCalledWith("DELETE", "/v1/accounts/acc-123/gmb-place-actions", { locationId: "loc-1", actionId: "action-55" });
+      await tool.handler({ accountId: "acc-123", locationId: "loc-1", name: "locations/1/placeActionLinks/55" });
+      expect(mockRequest).toHaveBeenCalledWith("DELETE", "/v1/accounts/acc-123/gmb-place-actions", undefined, { locationId: "loc-1", name: "locations/1/placeActionLinks/55" });
     });
   });
 });

@@ -48,6 +48,11 @@ describe("reviewTools", () => {
       expect(mockRequest).toHaveBeenCalledWith("GET", "/v1/inbox/reviews", undefined, filter);
     });
 
+    it("takes only a platform that has reviews", () => {
+      expect(tool.inputSchema.safeParse({ platform: "facebook" }).success).toBe(true);
+      expect(tool.inputSchema.safeParse({ platform: "instagram" }).success).toBe(false);
+    });
+
     it("takes a limit up to 50", () => {
       expect(tool.inputSchema.safeParse({ limit: 50 }).success).toBe(true);
       expect(tool.inputSchema.safeParse({ limit: 51 }).success).toBe(false);

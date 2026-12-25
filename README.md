@@ -70,7 +70,7 @@ Then configure Claude Desktop:
 |------|-------------|
 | `zernio_list_accounts` | List all connected social media accounts |
 | `zernio_get_follower_stats` | Get follower count and stats for an account |
-| `zernio_get_account_health` | Check connection health for all accounts |
+| `zernio_get_account_health` | Check connection health for all accounts, or one |
 | `zernio_get_single_account_health` | Check connection health for a specific account |
 | `zernio_update_account` | Update account display name or username |
 | `zernio_disconnect_account` | Disconnect a social media account |
@@ -78,7 +78,7 @@ Then configure Claude Desktop:
 | `zernio_get_linkedin_organizations` | List LinkedIn organization pages |
 | `zernio_switch_linkedin_organization` | Switch LinkedIn account type |
 | `zernio_get_facebook_page` | Get Facebook Page details |
-| `zernio_update_facebook_page` | Update Facebook Page settings |
+| `zernio_update_facebook_page` | Switch which Facebook Page an account uses (deletes Zernio's data of the old Page for good) |
 | `zernio_get_pinterest_boards` | List Pinterest boards |
 | `zernio_set_default_pinterest_board` | Set default Pinterest board |
 | `zernio_get_youtube_playlists` | List YouTube playlists |
@@ -172,22 +172,22 @@ Then configure Claude Desktop:
 | `zernio_list_ad_accounts` | List connected ad accounts |
 | `zernio_get_ads_tree` | Get full campaign/ad-set/ad hierarchy |
 | `zernio_list_campaigns` | List ad campaigns |
-| `zernio_create_campaign` | Create a new campaign |
+| `zernio_create_campaign` | Create an empty campaign, paused |
 | `zernio_update_campaign_status` | Pause or resume a campaign |
 | `zernio_list_ads` | List ads across campaigns |
 | `zernio_get_ad` | Get ad details |
 | `zernio_get_ad_analytics` | Get ad performance metrics |
-| `zernio_create_ad` | Create a standalone ad with custom creative |
+| `zernio_create_ad` | Create a standalone ad with custom creative (spends money when `status` is `ACTIVE`) |
 | `zernio_update_ad` | Update ad (pause, budget, name) |
 | `zernio_delete_ad` | Cancel an ad |
-| `zernio_boost_post` | Boost an existing post as a paid ad |
+| `zernio_boost_post` | Boost a published post as a paid ad (spends money when `status` is `ACTIVE`) |
 | `zernio_sync_ads` | Sync ads from platform ad managers |
-| `zernio_list_audiences` | List custom audiences |
-| `zernio_create_audience` | Create a custom audience |
+| `zernio_list_audiences` | List the custom audiences of an ad account |
+| `zernio_create_audience` | Create a customer list, website, lookalike or Meta engagement audience |
 | `zernio_get_audience` | Get audience details |
 | `zernio_delete_audience` | Delete a custom audience |
 | `zernio_add_audience_users` | Add users to an audience |
-| `zernio_get_ad_interests` | Browse targeting interests |
+| `zernio_get_ad_interests` | Search targeting interests |
 
 ### Messages / DMs (10 tools)
 
@@ -340,13 +340,13 @@ The comment actions (reply, private reply, like, hide, unhide, delete) all take 
 
 | Tool | Description |
 |------|-------------|
-| `zernio_get_connect_url` | Get OAuth authorization URL for any platform |
-| `zernio_get_pending_connection_data` | Get pending OAuth connection data |
-| `zernio_connect_bluesky` | Connect Bluesky via credentials |
-| `zernio_connect_telegram_start` | Start Telegram bot connection |
-| `zernio_connect_telegram_verify` | Verify Telegram connection code |
-| `zernio_check_telegram_connection` | Check Telegram connection status |
-| `zernio_connect_whatsapp` | Connect WhatsApp Business |
+| `zernio_get_connect_url` | Get OAuth authorization URL for any platform; `headless` leaves the choice of Page, board or location to the tools below |
+| `zernio_get_pending_connection_data` | Get what a headless connect left to choose from, with its tokens |
+| `zernio_connect_bluesky` | Connect Bluesky with a handle and an app password |
+| `zernio_connect_telegram_start` | Get an access code for connecting a Telegram channel or group |
+| `zernio_connect_telegram_verify` | Check whether the access code has been used |
+| `zernio_check_telegram_connection` | Check whether the access code has been used |
+| `zernio_connect_whatsapp` | Connect WhatsApp Business with Meta credentials |
 | `zernio_list_facebook_pages_for_connect` | List Facebook pages during OAuth |
 | `zernio_select_facebook_page` | Select a Facebook page to connect |
 | `zernio_list_snapchat_profiles_for_connect` | List Snapchat profiles during OAuth |
@@ -354,7 +354,7 @@ The comment actions (reply, private reply, like, hide, unhide, delete) all take 
 | `zernio_list_google_business_locations_for_connect` | List GMB locations during OAuth |
 | `zernio_select_google_business_location` | Select a GMB location |
 | `zernio_list_linkedin_organizations_for_connect` | List LinkedIn orgs during OAuth |
-| `zernio_select_linkedin_organization` | Select a LinkedIn organization |
+| `zernio_select_linkedin_organization` | Finish a LinkedIn connect, as the person or an organization |
 | `zernio_list_pinterest_boards_for_connect` | List Pinterest boards during OAuth |
 | `zernio_select_pinterest_board` | Select a Pinterest board |
 
@@ -528,7 +528,7 @@ src/
     social.ts               # 33 tools - Twitter, sequences, webhooks, tags
     validation.ts           #  4 tools - content and media validation
     whatsapp-business.ts    # 44 tools - WhatsApp Business full suite
-  __tests__/                # 837 tests across 21 test files
+  __tests__/                # 867 tests across 21 test files
 ```
 
 ### Built With

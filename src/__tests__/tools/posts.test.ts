@@ -194,6 +194,11 @@ describe("postTools", () => {
         url: "https://example.com/img.jpg", target: "instagram",
       });
     });
+    it("takes only a target the API knows", () => {
+      const url = "https://example.com/img.jpg";
+      expect(tool.inputSchema.safeParse({ url, target: "instagram" }).success).toBe(true);
+      expect(tool.inputSchema.safeParse({ url, target: "myspace" }).success).toBe(false);
+    });
   });
 
   describe("zernio_get_media_presigned_url", () => {
@@ -401,6 +406,10 @@ describe("postTools", () => {
       };
       await tool.handler({ postId: "post-1", ...changes });
       expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/posts/post-1/update-metadata", changes);
+    });
+    it("asks for the platform", () => {
+      expect(tool.inputSchema.safeParse({ postId: "p", platform: "facebook" }).success).toBe(true);
+      expect(tool.inputSchema.safeParse({ postId: "p" }).success).toBe(false);
     });
     it("takes a title up to 100 characters", () => {
       const title = (length: number) => tool.inputSchema.safeParse({ postId: "p", platform: "youtube", title: "x".repeat(length) }).success;

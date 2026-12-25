@@ -46,29 +46,41 @@ export const adsTools = [
   },
   {
     name: "zernio_create_campaign",
-    description: "Create a new ad campaign with a specified objective, budget, and schedule.",
+    description: "Create an empty ad campaign, without ad sets or ads. It is created paused and spends nothing until it has ads and is resumed with zernio_update_campaign_status.",
     inputSchema: z.object({
-      accountId: z.string().describe("The ad account ID"),
+      accountId: z.string().describe("The Zernio account ID of the ads connection (from zernio_list_accounts)"),
+      adAccountId: z.string().describe("The platform ad account ID (from zernio_list_ad_accounts, e.g. act_123 for Meta)"),
       name: z.string().describe("Campaign name"),
-      objective: z.string().describe("Campaign objective: awareness, traffic, engagement, leads, sales, etc."),
-      budget: z.number().describe("Budget amount"),
-      budgetType: z.enum(["daily", "lifetime"]).describe("Whether the budget is daily or lifetime"),
-      startDate: z.string().optional().describe("Start date (ISO format)"),
-      endDate: z.string().optional().describe("End date (ISO format)"),
+      goal: z.enum(["engagement", "traffic", "awareness", "video_views", "lead_generation", "lead_conversion", "job_applicants", "conversions", "app_promotion", "catalog_sales", "page_likes", "page_visits"]).describe("Campaign goal. Which ones work depends on the platform"),
+      budgetAmount: z.number().positive().optional().describe("Campaign budget in whole currency units (50 = $50.00), not cents. Google, X and OpenAI require one, LinkedIn rejects one; on Meta, leave it out to give each ad set its own"),
+      budgetType: z.enum(["daily", "lifetime"]).optional().describe("Whether the budget is per day or in total. Required with budgetAmount"),
+      startDate: z.string().optional().describe("Start (ISO 8601). Reddit, Amazon, AppLovin, Snapchat and Apple Ads only, and only with a budget"),
+      endDate: z.string().optional().describe("End (ISO 8601). Same platforms as startDate"),
     }),
-    handler: async (args: { accountId: string; name: string; objective: string; budget: number; budgetType: "daily" | "lifetime"; startDate?: string; endDate?: string }) => {
-      return zernioRequest("POST", "/v1/ads/campaigns", { accountId: args.accountId, name: args.name, objective: args.objective, budget: args.budget, budgetType: args.budgetType, startDate: args.startDate, endDate: args.endDate });
+    handler: async (args: { accountId: string; adAccountId: string; name: string; goal: string; budgetAmount?: number; budgetType?: "daily" | "lifetime"; startDate?: string; endDate?: string }) => {
+      if ((args.budgetAmount === undefined) !== (args.budgetType === undefined)) throw new Error("budgetAmount and budgetType go together: send both or neither.");
+      return zernioRequest("POST", "/v1/ads/campaigns", {
+        accountId: args.accountId,
+        adAccountId: args.adAccountId,
+        name: args.name,
+        goal: args.goal,
+        budgetAmount: args.budgetAmount,
+        budgetType: args.budgetType,
+        startDate: args.startDate,
+        endDate: args.endDate,
+      });
     },
   },
   {
     name: "zernio_update_campaign_status",
-    description: "Pause or activate an ad campaign.",
+    description: "Pause or activate an ad campaign. Activating one lets its active ads deliver and spend.",
     inputSchema: z.object({
-      campaignId: z.string().describe("The campaign ID"),
+      campaignId: z.string().describe("The platform campaign ID"),
+      platform: z.enum(["facebook", "instagram", "tiktok", "linkedin", "pinterest", "google", "twitter", "openai", "reddit", "microsoft", "amazon", "tradedesk", "snapchat", "apple"]).describe("The platform the campaign runs on"),
       status: z.enum(["active", "paused"]).describe("New status for the campaign"),
     }),
-    handler: async (args: { campaignId: string; status: "active" | "paused" }) => {
-      return zernioRequest("PUT", apiPath`/v1/ads/campaigns/${args.campaignId}/status`, { status: args.status });
+    handler: async (args: { campaignId: string; platform: string; status: "active" | "paused" }) => {
+      return zernioRequest("PUT", apiPath`/v1/ads/campaigns/${args.campaignId}/status`, { status: args.status, platform: args.platform });
     },
   },
   {
@@ -107,16 +119,42 @@ export const adsTools = [
   },
   {
     name: "zernio_boost_post",
-    description: "Boost an existing social media post as a paid ad with a budget and target audience.",
+    description: "Turn a published post into a paid ad, with a new campaign around it. SPENDS MONEY: with status ACTIVE it goes live at once, and a daily budget without endDate runs until it is paused. With PAUSED the campaign waits for zernio_update_campaign_status.",
     inputSchema: z.object({
-      postId: z.string().describe("The post ID to boost"),
-      accountId: z.string().describe("The ad account ID to charge"),
-      budget: z.number().describe("Total budget for the boost"),
-      duration: z.number().describe("Duration of the boost in days"),
-      audienceId: z.string().optional().describe("Custom audience ID to target"),
+      postId: z.string().describe("The Zernio post ID, or the platform's own post ID"),
+      accountId: z.string().describe("The Zernio account ID the post was published from (for Reddit, the Reddit Ads connection)"),
+      adAccountId: z.string().describe("The platform ad account that pays (from zernio_list_ad_accounts, e.g. act_123 for Meta)"),
+      name: z.string().describe("Name of the ad; the campaign is named after it"),
+      goal: z.enum(["engagement", "traffic", "awareness", "video_views"]).describe("What the ad is optimized for"),
+      budgetAmount: z.number().positive().describe("Budget in whole currency units (50 = $50.00), not cents, per day or in total as budgetType says"),
+      budgetType: z.enum(["daily", "lifetime"]).describe("daily: budgetAmount is spent per day. lifetime: it is the total, and endDate is required"),
+      status: z.enum(["ACTIVE", "PAUSED"]).describe("ACTIVE publishes the ad and starts spending. PAUSED creates it on hold"),
+      startDate: z.string().optional().describe("Start (ISO 8601). Left out, the ad starts as soon as it is active"),
+      endDate: z.string().optional().describe("End (ISO 8601). Required for a lifetime budget"),
+      countries: z.array(z.string()).optional().describe("Target countries (ISO codes). Required for TikTok"),
+      ageMin: z.number().int().optional().describe("Minimum target age"),
+      ageMax: z.number().int().optional().describe("Maximum target age"),
+      callToAction: z.string().optional().describe("Button of the ad, e.g. LEARN_MORE or SHOP_NOW. Needs linkUrl, except for the message buttons"),
+      linkUrl: z.string().optional().describe("Where the button leads"),
     }),
-    handler: async (args: { postId: string; accountId: string; budget: number; duration: number; audienceId?: string }) => {
-      return zernioRequest("POST", "/v1/ads/boost", { postId: args.postId, accountId: args.accountId, budget: args.budget, duration: args.duration, audienceId: args.audienceId });
+    handler: async (args: { postId: string; accountId: string; adAccountId: string; name: string; goal: string; budgetAmount: number; budgetType: "daily" | "lifetime"; status: "ACTIVE" | "PAUSED"; startDate?: string; endDate?: string; countries?: string[]; ageMin?: number; ageMax?: number; callToAction?: string; linkUrl?: string }) => {
+      if (args.budgetType === "lifetime" && !args.endDate) throw new Error("endDate is required for a lifetime budget.");
+      const targeted = args.countries !== undefined || args.ageMin !== undefined || args.ageMax !== undefined;
+      return zernioRequest("POST", "/v1/ads/boost", {
+        postId: args.postId,
+        accountId: args.accountId,
+        adAccountId: args.adAccountId,
+        name: args.name,
+        goal: args.goal,
+        budgetAmount: args.budgetAmount,
+        budgetType: args.budgetType,
+        status: args.status,
+        startDate: args.startDate,
+        endDate: args.endDate,
+        targeting: targeted ? { countries: args.countries, ageMin: args.ageMin, ageMax: args.ageMax } : undefined,
+        callToAction: args.callToAction,
+        linkUrl: args.linkUrl,
+      });
     },
   },
   {
@@ -131,47 +169,62 @@ export const adsTools = [
   },
   {
     name: "zernio_list_audiences",
-    description: "List all custom audiences available for ad targeting.",
+    description: "List the custom audiences of an ad account.",
     inputSchema: z.object({
-      accountId: z.string().optional().describe("Filter by ad account ID"),
+      accountId: z.string().describe("The Zernio account ID of the ads connection (from zernio_list_accounts)"),
+      adAccountId: z.string().describe("The platform ad account ID (from zernio_list_ad_accounts)"),
     }),
-    handler: async (args: { accountId?: string }) => {
-      return zernioRequest("GET", "/v1/ads/audiences", undefined, { accountId: args.accountId });
+    handler: async (args: { accountId: string; adAccountId: string }) => {
+      return zernioRequest("GET", "/v1/ads/audiences", undefined, { accountId: args.accountId, adAccountId: args.adAccountId });
     },
   },
   {
     name: "zernio_create_audience",
-    description: "Create a custom audience for ad targeting.",
+    description: "Create a custom audience for ad targeting: a customer list (add people with zernio_add_audience_users), website visitors, a lookalike of another audience, or people who engaged on Meta.",
     inputSchema: z.object({
-      accountId: z.string().describe("The ad account ID"),
+      accountId: z.string().describe("The Zernio account ID of the ads connection (from zernio_list_accounts)"),
+      adAccountId: z.string().describe("The platform ad account ID (from zernio_list_ad_accounts, with act_ for Meta)"),
       name: z.string().describe("Audience name"),
-      type: z.string().describe("Audience type: custom, lookalike, engagement, etc."),
+      type: z.enum(["customer_list", "website", "lookalike", "meta_engagement"]).describe("Audience type"),
       description: z.string().optional().describe("Description of the audience"),
+      customerFileSource: z.string().optional().describe("customer_list: where the data comes from (GDPR declaration)"),
+      pixelId: z.string().optional().describe("website: the pixel or tag ID. Required except on Google"),
+      urlContains: z.string().optional().describe("website: only visitors of URLs containing this (Meta, TikTok, Google)"),
+      retentionDays: z.number().int().optional().describe("How many days people stay in. Required for website and meta_engagement"),
+      sourceAudienceId: z.string().optional().describe("lookalike: the audience to resemble. Required"),
+      country: z.string().optional().describe("lookalike: 2-letter country code. Required"),
+      ratio: z.number().optional().describe("lookalike on Meta (0.01-0.20) and Pinterest (0.01-0.10): share of the country's people"),
+      size: z.enum(["narrow", "balanced", "broad"]).optional().describe("lookalike on TikTok and Google: how broad"),
+      engagementSource: z.enum(["page", "instagram", "video"]).optional().describe("meta_engagement: what people engaged with. Required"),
+      sourceId: z.string().optional().describe("meta_engagement: the Page, Instagram account or video ID. Required"),
+      event: z.string().optional().describe("meta_engagement or website: the event to match, if not the default"),
     }),
-    handler: async (args: { accountId: string; name: string; type: string; description?: string }) => {
-      return zernioRequest("POST", "/v1/ads/audiences", { accountId: args.accountId, name: args.name, type: args.type, description: args.description });
+    handler: async (args: { accountId: string; adAccountId: string; name: string; type: string; description?: string; customerFileSource?: string; pixelId?: string; urlContains?: string; retentionDays?: number; sourceAudienceId?: string; country?: string; ratio?: number; size?: string; engagementSource?: string; sourceId?: string; event?: string }) => {
+      return zernioRequest("POST", "/v1/ads/audiences", { ...args });
     },
   },
   {
     name: "zernio_get_ad_interests",
-    description: "Browse available interest targeting options for ads (hobbies, demographics, behaviors).",
+    description: "Search the interests ads can target. Returns the ID and name that zernio_create_ad takes.",
     inputSchema: z.object({
-      query: z.string().optional().describe("Search query to filter interests"),
+      accountId: z.string().describe("The Zernio account ID of the ads connection (from zernio_list_accounts)"),
+      query: z.string().describe("What to search for, e.g. fitness"),
     }),
-    handler: async (args: { query?: string }) => {
-      return zernioRequest("GET", "/v1/ads/interests", undefined, { query: args.query });
+    handler: async (args: { accountId: string; query: string }) => {
+      return zernioRequest("GET", "/v1/ads/interests", undefined, { accountId: args.accountId, q: args.query });
     },
   },
   {
     name: "zernio_create_ad",
-    description: "Create a new ad with targeting, budget, and creative details.",
+    description: "Create a new ad with targeting, budget, and creative details. SPENDS MONEY: with status ACTIVE it goes live at once.",
     inputSchema: z.object({
       accountId: z.string().describe("The Zernio account ID"),
       adAccountId: z.string().describe("The ad account ID to create the ad under"),
       name: z.string().describe("Ad name"),
       goal: z.enum(["engagement", "traffic", "awareness", "video_views"]).describe("Ad goal/objective"),
-      budgetAmount: z.number().describe("Budget amount for the ad"),
+      budgetAmount: z.number().describe("Budget in whole currency units (50 = $50.00), not cents"),
       budgetType: z.enum(["daily", "lifetime"]).describe("Whether the budget is daily or lifetime"),
+      status: z.enum(["ACTIVE", "PAUSED"]).describe("ACTIVE publishes the ad and starts spending. PAUSED creates it on hold"),
       currency: z.string().optional().describe("Currency code (e.g. USD, EUR)"),
       headline: z.string().optional().describe("Ad headline text"),
       body: z.string().optional().describe("Ad body/description text"),
@@ -181,11 +234,11 @@ export const adsTools = [
       countries: z.array(z.string()).optional().describe("Target countries (ISO codes)"),
       ageMin: z.number().optional().describe("Minimum target age"),
       ageMax: z.number().optional().describe("Maximum target age"),
-      interests: z.array(z.string()).optional().describe("Interest targeting IDs"),
+      interests: z.array(z.object({ id: z.string(), name: z.string() })).optional().describe("Interests to target, from zernio_get_ad_interests"),
       endDate: z.string().optional().describe("End date (ISO format)"),
       audienceId: z.string().optional().describe("Custom audience ID to target"),
     }),
-    handler: async (args: { accountId: string; adAccountId: string; name: string; goal: string; budgetAmount: number; budgetType: string; currency?: string; headline?: string; body?: string; callToAction?: string; linkUrl?: string; imageUrl?: string; countries?: string[]; ageMin?: number; ageMax?: number; interests?: string[]; endDate?: string; audienceId?: string }) => {
+    handler: async (args: { accountId: string; adAccountId: string; name: string; goal: string; budgetAmount: number; budgetType: string; status: "ACTIVE" | "PAUSED"; currency?: string; headline?: string; body?: string; callToAction?: string; linkUrl?: string; imageUrl?: string; countries?: string[]; ageMin?: number; ageMax?: number; interests?: { id: string; name: string }[]; endDate?: string; audienceId?: string }) => {
       return zernioRequest("POST", "/v1/ads/create", {
         accountId: args.accountId,
         adAccountId: args.adAccountId,
@@ -193,6 +246,7 @@ export const adsTools = [
         goal: args.goal,
         budgetAmount: args.budgetAmount,
         budgetType: args.budgetType,
+        status: args.status,
         currency: args.currency,
         headline: args.headline,
         body: args.body,
@@ -244,12 +298,18 @@ export const adsTools = [
     description: "Update an existing ad's status, budget, or name.",
     inputSchema: z.object({
       adId: z.string().describe("The ad ID to update"),
-      status: z.string().optional().describe("New status for the ad"),
-      budget: z.number().optional().describe("New budget amount"),
-      name: z.string().optional().describe("New ad name"),
+      status: z.enum(["active", "paused"]).optional().describe("New status for the ad"),
+      budgetAmount: z.number().positive().optional().describe("New budget in whole currency units (50 = $50.00), not cents"),
+      budgetType: z.enum(["daily", "lifetime"]).optional().describe("Whether budgetAmount is per day or in total"),
+      name: z.string().optional().describe("New ad name (Meta only)"),
     }),
-    handler: async (args: { adId: string; status?: string; budget?: number; name?: string }) => {
-      return zernioRequest("PUT", apiPath`/v1/ads/${args.adId}`, { status: args.status, budget: args.budget, name: args.name });
+    handler: async (args: { adId: string; status?: "active" | "paused"; budgetAmount?: number; budgetType?: "daily" | "lifetime"; name?: string }) => {
+      if (args.budgetType && args.budgetAmount === undefined) throw new Error("budgetType needs a budgetAmount.");
+      return zernioRequest("PUT", apiPath`/v1/ads/${args.adId}`, {
+        status: args.status,
+        budget: args.budgetAmount === undefined ? undefined : { amount: args.budgetAmount, type: args.budgetType },
+        name: args.name,
+      });
     },
   },
   {
