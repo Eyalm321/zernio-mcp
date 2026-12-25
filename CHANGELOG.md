@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Removed
+- Seven tools whose endpoint the API does not have, so no call can work (#64):
+  - `zernio_trigger_whatsapp_flow`: use `zernio_send_whatsapp_flow_message`.
+  - `zernio_bulk_update_whatsapp_contacts`: use `zernio_update_whatsapp_contact`, one contact at a time.
+  - `zernio_list_media`, `zernio_delete_media`, `zernio_list_post_labels`, `zernio_update_profile` and `zernio_sync_ads`: we know of no replacement in the API.
+
 ### Input changes
 - The queue tools take `profileId`, and `queueId` for one queue: the API has named queues of weekly slots, not single slots with an ID. `zernio_create_queue_slot` takes `name`, `timezone` and `slots` (`[{dayOfWeek, time}]`). `zernio_update_queue_slot` takes `timezone` and `slots`, which replace the queue's whole list. `zernio_preview_queue` takes `count` instead of `days`.
 - `zernio_update_queue_slot` and `zernio_delete_queue_slot` require `queueId`. Without it the API rewrites the profile's default queue, or deletes all of its queues.
@@ -67,6 +73,7 @@
 - The WhatsApp template, phone number, group, flow and profile tools sent names the API does not read, or left out ones it requires; `zernio_upload_whatsapp_flow_json` called an endpoint the API does not have (#64).
 - The WhatsApp contact tools use `/v1/contacts`, the contacts of the documented API, so their IDs also work in the other contact tools. `zernio_delete_whatsapp_contact` therefore deletes the whole contact, with every channel it has (#64).
 - `zernio_get_account_health` with an `accountId` checks that account; the API ignored the ID and returned every account (#64).
+- `zernio_invite_user` says that the API's documentation does not have its call, and names `zernio_create_invite_token` as the documented way (#64).
 - Eight tools now say what the API warns about, such as data that is deleted for good or a step that cannot be undone: `zernio_disconnect_account`, `zernio_connect_whatsapp`, `zernio_publish_whatsapp_flow`, `zernio_deprecate_whatsapp_flow`, `zernio_unpublish_post`, `zernio_delete_contact`, `zernio_delete_ad` and `zernio_remove_user`. What they do has not changed (#64).
 
 ## 2.8.0 (2026-12-24)

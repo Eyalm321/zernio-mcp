@@ -14,8 +14,8 @@ describe("adsTools", () => {
     mockRequest.mockClear();
   });
 
-  it("exports 19 tools", () => {
-    expect(adsTools).toHaveLength(19);
+  it("exports 18 tools", () => {
+    expect(adsTools).toHaveLength(18);
   });
 
   it("has no duplicate tool names", () => {
@@ -343,29 +343,6 @@ describe("adsTools", () => {
       expect(tool.inputSchema.safeParse({ ...args, budgetAmount: 0 }).success).toBe(false);
       await expect(tool.handler({ ...args, budgetType: "lifetime" })).rejects.toThrow(/endDate is required/);
       expect(mockRequest).not.toHaveBeenCalled();
-    });
-  });
-
-  // 10. zernio_sync_ads
-  describe("zernio_sync_ads", () => {
-    const tool = adsTools.find((t: any) => t.name === "zernio_sync_ads")!;
-
-    it("exists with correct name", () => {
-      expect(tool).toBeDefined();
-      expect(tool.name).toBe("zernio_sync_ads");
-    });
-
-    it("has a description", () => {
-      expect(tool.description).toBeTruthy();
-    });
-
-    it("has a valid input schema", () => {
-      expect(tool.inputSchema).toBeDefined();
-    });
-
-    it("calls zernioRequest correctly", async () => {
-      await tool.handler({ accountId: "ad-acc-1" });
-      expect(mockRequest).toHaveBeenCalledWith("GET", "/v1/ads/sync", undefined, { accountId: "ad-acc-1" });
     });
   });
 

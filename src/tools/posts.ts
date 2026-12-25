@@ -333,35 +333,6 @@ export const postTools = [
     },
   },
   {
-    name: "zernio_list_media",
-    description: "List all uploaded media files in your Zernio media library.",
-    inputSchema: z.object({
-      type: z.string().optional().describe("Filter by type: image, video"),
-      limit: z.number().optional().describe("Max media items to return"),
-    }),
-    handler: async (args: { type?: string; limit?: number }) => {
-      return zernioRequest("GET", "/v1/media", undefined, { type: args.type, limit: args.limit });
-    },
-  },
-  {
-    name: "zernio_delete_media",
-    description: "Delete a media file from the Zernio media library.",
-    inputSchema: z.object({
-      mediaId: z.string().describe("The media ID to delete"),
-    }),
-    handler: async (args: { mediaId: string }) => {
-      return zernioRequest("DELETE", apiPath`/v1/media/${args.mediaId}`);
-    },
-  },
-  {
-    name: "zernio_list_post_labels",
-    description: "List all post labels/tags used to organize posts.",
-    inputSchema: z.object({}),
-    handler: async (_args: Record<string, never>) => {
-      return zernioRequest("GET", "/v1/posts/labels");
-    },
-  },
-  {
     name: "zernio_get_post_approval_status",
     description:
       "Get a post with its approval state. status is pending_approval while it waits for a review; an approved post reads scheduled (later published), a rejected one draft. A reviewer's comment is in metadata.review.comment.",

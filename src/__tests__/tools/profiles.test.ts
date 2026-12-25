@@ -14,8 +14,8 @@ describe("profileTools", () => {
     mockRequest.mockClear();
   });
 
-  it("exports 20 tools", () => {
-    expect(profileTools).toHaveLength(20);
+  it("exports 19 tools", () => {
+    expect(profileTools).toHaveLength(19);
   });
 
   it("has no duplicate tool names", () => {
@@ -29,17 +29,6 @@ describe("profileTools", () => {
     it("calls zernioRequest correctly", async () => {
       await tool.handler({} as any);
       expect(mockRequest).toHaveBeenCalledWith("GET", "/v1/profile");
-    });
-  });
-
-  describe("zernio_update_profile", () => {
-    const tool = profileTools.find((t) => t.name === "zernio_update_profile")!;
-    it("exists with description", () => { expect(tool).toBeDefined(); expect(tool.description).toBeTruthy(); });
-    it("calls zernioRequest correctly", async () => {
-      await tool.handler({ name: "Admin", email: "admin@test.com", timezone: "America/New_York" });
-      expect(mockRequest).toHaveBeenCalledWith("PUT", "/v1/profile", {
-        name: "Admin", email: "admin@test.com", timezone: "America/New_York",
-      });
     });
   });
 
@@ -98,7 +87,7 @@ describe("profileTools", () => {
 
   describe("zernio_invite_user", () => {
     const tool = profileTools.find((t) => t.name === "zernio_invite_user")!;
-    it("exists with description", () => { expect(tool).toBeDefined(); expect(tool.description).toBeTruthy(); });
+    it("points to the documented way", () => { expect(tool.description).toContain("zernio_create_invite_token"); });
     it("calls zernioRequest correctly", async () => {
       await tool.handler({ email: "new@test.com", role: "editor" });
       expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/users/invite", {

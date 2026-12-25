@@ -631,24 +631,6 @@ export const whatsappBusinessTools = [
     },
   },
   {
-    name: "zernio_bulk_update_whatsapp_contacts",
-    description: "Update multiple WhatsApp contacts at once in a connected WhatsApp Business account.",
-    inputSchema: z.object({
-      accountId: z.string().describe("The WhatsApp Business account ID"),
-      contacts: z.array(z.object({
-        contactId: z.string().describe("The contact ID to update"),
-        name: z.string().optional().describe("Updated contact name"),
-        email: z.string().optional().describe("Updated contact email"),
-      })).describe("Array of contacts to update"),
-    }),
-    handler: async (args: { accountId: string; contacts: Array<{ contactId: string; name?: string; email?: string }> }) => {
-      return zernioRequest("POST", "/v1/whatsapp/contacts/bulk", {
-        accountId: args.accountId,
-        contacts: args.contacts,
-      });
-    },
-  },
-  {
     name: "zernio_list_whatsapp_contact_groups",
     description: "List all contact groups for a connected WhatsApp Business account.",
     inputSchema: z.object({

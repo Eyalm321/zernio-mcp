@@ -5,7 +5,7 @@
 [![GitHub Package](https://img.shields.io/github/v/release/Eyalm321/zernio-mcp?label=github%20package)](https://github.com/Eyalm321/zernio-mcp/packages)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-A [Model Context Protocol (MCP)](https://modelcontextprotocol.io) server that gives Claude full access to the [Zernio](https://zernio.com) social media management API — **276 tools** covering posts, analytics, inbox, ads, contacts, WhatsApp Business, and more across 14+ platforms.
+A [Model Context Protocol (MCP)](https://modelcontextprotocol.io) server that gives Claude full access to the [Zernio](https://zernio.com) social media management API — **269 tools** covering posts, analytics, inbox, ads, contacts, WhatsApp Business, and more across 14+ platforms.
 
 ## Quick Start
 
@@ -62,7 +62,7 @@ Then configure Claude Desktop:
 
 ---
 
-## Tools (276 total)
+## Tools (269 total)
 
 ### Accounts (42 tools)
 
@@ -111,7 +111,7 @@ Then configure Claude Desktop:
 | `zernio_create_gmb_place_action` | Create GMB action link |
 | `zernio_delete_gmb_place_action` | Delete GMB action link |
 
-### Posts & Media (26 tools)
+### Posts & Media (23 tools)
 
 | Tool | Description |
 |------|-------------|
@@ -128,7 +128,6 @@ Then configure Claude Desktop:
 | `zernio_update_post_metadata` | Change a published YouTube video's details, or a Facebook video's cover |
 | `zernio_bulk_upload_posts` | Bulk create posts through the CSV upload (rows or a local CSV, with dry run) |
 | `zernio_list_post_queue` | List scheduled posts, soonest first |
-| `zernio_list_post_labels` | List all post labels/tags |
 | `zernio_get_post_approval_status` | Get a post with its approval state |
 | `zernio_approve_post` | Approve a pending post |
 | `zernio_reject_post` | Reject a pending post |
@@ -139,8 +138,6 @@ Then configure Claude Desktop:
 | `zernio_upload_media_from_file` | Upload a local file to Zernio media storage and get its public URL |
 | `zernio_upload_media_direct` | Upload media file directly |
 | `zernio_get_media_presigned_url` | Get presigned URL for large uploads |
-| `zernio_list_media` | List uploaded media files |
-| `zernio_delete_media` | Delete a media file |
 
 ### Analytics (18 tools)
 
@@ -165,7 +162,7 @@ Then configure Claude Desktop:
 | `zernio_get_google_business_performance` | GMB views, calls, direction requests |
 | `zernio_get_google_business_keywords` | GMB search keywords |
 
-### Ads (19 tools)
+### Ads (18 tools)
 
 | Tool | Description |
 |------|-------------|
@@ -181,7 +178,6 @@ Then configure Claude Desktop:
 | `zernio_update_ad` | Update ad (pause, budget, name) |
 | `zernio_delete_ad` | Delete an ad, and the emptied ad set and campaign Zernio created for it |
 | `zernio_boost_post` | Boost a published post as a paid ad (spends money when `status` is `ACTIVE`) |
-| `zernio_sync_ads` | Sync ads from platform ad managers |
 | `zernio_list_audiences` | List the custom audiences of an ad account |
 | `zernio_create_audience` | Create a customer list, website, lookalike or Meta engagement audience |
 | `zernio_get_audience` | Get audience details |
@@ -368,7 +364,7 @@ The comment actions (reply, private reply, like, hide, unhide, delete) all take 
 | `zernio_update_webhook` | Update webhook settings |
 | `zernio_test_webhook` | Send a test webhook event |
 
-### WhatsApp Business (47 tools)
+### WhatsApp Business (45 tools)
 
 | Tool | Description |
 |------|-------------|
@@ -398,7 +394,6 @@ The comment actions (reply, private reply, like, hide, unhide, delete) all take 
 | `zernio_upload_whatsapp_flow_json` | Upload flow JSON definition |
 | `zernio_get_whatsapp_flow_json` | Get flow JSON definition |
 | `zernio_send_whatsapp_flow_message` | Send a flow to a phone number |
-| `zernio_trigger_whatsapp_flow` | Trigger a flow for a contact |
 | `zernio_list_whatsapp_groups` | List WhatsApp groups |
 | `zernio_create_whatsapp_group` | Create a group |
 | `zernio_get_whatsapp_group` | Get group details |
@@ -417,15 +412,13 @@ The comment actions (reply, private reply, like, hide, unhide, delete) all take 
 | `zernio_update_whatsapp_contact` | Update a contact |
 | `zernio_delete_whatsapp_contact` | Delete a contact with all its channels |
 | `zernio_import_whatsapp_contacts` | Bulk import contacts |
-| `zernio_bulk_update_whatsapp_contacts` | Bulk update contacts |
 | `zernio_list_whatsapp_contact_groups` | List contact groups |
 
-### Profiles & Workspace (20 tools)
+### Profiles & Workspace (19 tools)
 
 | Tool | Description |
 |------|-------------|
 | `zernio_get_profile` | Get current user profile |
-| `zernio_update_profile` | Update user profile |
 | `zernio_list_profiles` | List Zernio profiles (brands/projects) |
 | `zernio_create_zernio_profile` | Create a new profile |
 | `zernio_get_zernio_profile` | Get profile details |
@@ -437,7 +430,7 @@ The comment actions (reply, private reply, like, hide, unhide, delete) all take 
 | `zernio_delete_account_group` | Delete an account group |
 | `zernio_list_users` | List workspace team members |
 | `zernio_get_user` | Get user details |
-| `zernio_invite_user` | Invite a team member |
+| `zernio_invite_user` | Invite a team member by email (unproven: use `zernio_create_invite_token`) |
 | `zernio_remove_user` | Remove a team member and revoke their API keys |
 | `zernio_create_invite_token` | Create a single-use invite link |
 | `zernio_get_usage_stats` | Get workspace usage statistics |
@@ -512,23 +505,23 @@ src/
   client.ts                 # API request utility
   tools/
     accounts.ts             # 42 tools - account management, GMB, platform settings
-    ads.ts                  # 19 tools - campaigns, ads, audiences, targeting
-    analytics.ts            # 16 tools - metrics, demographics, insights
+    ads.ts                  # 18 tools - campaigns, ads, audiences, targeting
+    analytics.ts            # 18 tools - metrics, demographics, insights
     automations.ts          #  6 tools - comment-to-DM automations
     broadcasts.ts           #  7 tools - mass messaging
     comments.ts             #  8 tools - comment management
     connect.ts              # 17 tools - OAuth and platform connections
     contacts.ts             # 11 tools - CRM contacts and custom fields
     messages.ts             # 10 tools - DM conversations
-    posts.ts                # 25 tools - post CRUD, media, approval workflows
-    profiles.ts             # 20 tools - workspace, users, API keys
+    posts.ts                # 23 tools - post CRUD, media, approval workflows
+    profiles.ts             # 19 tools - workspace, users, API keys
     queue.ts                #  6 tools - scheduling queue slots
     reddit.ts               #  2 tools - Reddit search and feed
     reviews.ts              #  3 tools - review management
-    social.ts               # 33 tools - Twitter, sequences, webhooks, tags
+    social.ts               # 32 tools - Twitter, sequences, webhooks, tags
     validation.ts           #  4 tools - content and media validation
-    whatsapp-business.ts    # 44 tools - WhatsApp Business full suite
-  __tests__/                # 889 tests across 21 test files
+    whatsapp-business.ts    # 43 tools - WhatsApp Business full suite
+  __tests__/                # 873 tests across 21 test files
 ```
 
 ### Built With

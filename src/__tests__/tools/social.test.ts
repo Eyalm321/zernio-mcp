@@ -14,8 +14,8 @@ describe("socialTools", () => {
     mockRequest.mockClear();
   });
 
-  it("exports 33 tools", () => {
-    expect(socialTools).toHaveLength(33);
+  it("exports 32 tools", () => {
+    expect(socialTools).toHaveLength(32);
   });
 
   it("has no duplicate tool names", () => {
@@ -283,15 +283,6 @@ describe("socialTools", () => {
     it("calls zernioRequest correctly", async () => {
       await tool.handler({ flowId: "flow-1", accountId: "acc-1" });
       expect(mockRequest).toHaveBeenCalledWith("GET", "/v1/whatsapp/flows/flow-1", undefined, { accountId: "acc-1" });
-    });
-  });
-
-  describe("zernio_trigger_whatsapp_flow", () => {
-    const tool = socialTools.find((t) => t.name === "zernio_trigger_whatsapp_flow")!;
-    it("exists with description", () => { expect(tool).toBeDefined(); expect(tool.description).toBeTruthy(); });
-    it("calls zernioRequest correctly", async () => {
-      await tool.handler({ flowId: "flow-1", contactId: "ct-1" });
-      expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/whatsapp/flows/flow-1/trigger", { contactId: "ct-1" });
     });
   });
 

@@ -158,16 +158,6 @@ export const adsTools = [
     },
   },
   {
-    name: "zernio_sync_ads",
-    description: "Sync ads data from the connected platform to refresh campaign and ad status.",
-    inputSchema: z.object({
-      accountId: z.string().describe("The ad account ID to sync"),
-    }),
-    handler: async (args: { accountId: string }) => {
-      return zernioRequest("GET", "/v1/ads/sync", undefined, { accountId: args.accountId });
-    },
-  },
-  {
     name: "zernio_list_audiences",
     description: "List the custom audiences of an ad account.",
     inputSchema: z.object({

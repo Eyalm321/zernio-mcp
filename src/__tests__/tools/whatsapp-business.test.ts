@@ -14,8 +14,8 @@ describe("whatsappBusinessTools", () => {
     mockRequest.mockClear();
   });
 
-  it("exports 44 tools", () => {
-    expect(whatsappBusinessTools).toHaveLength(44);
+  it("exports 43 tools", () => {
+    expect(whatsappBusinessTools).toHaveLength(43);
   });
 
   it("has no duplicate tool names", () => {
@@ -470,18 +470,6 @@ describe("whatsappBusinessTools", () => {
       await tool.handler({ profileId: "p-1", accountId: "wa-1", contacts: [{ name: "Alice", phoneNumber: "+111", email: "alice@test.com" }] });
       expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/contacts/bulk", {
         profileId: "p-1", accountId: "wa-1", contacts: [{ name: "Alice", platformIdentifier: "+111", email: "alice@test.com" }],
-      });
-    });
-  });
-
-  describe("zernio_bulk_update_whatsapp_contacts", () => {
-    const tool = whatsappBusinessTools.find((t) => t.name === "zernio_bulk_update_whatsapp_contacts")!;
-    it("exists with description", () => { expect(tool).toBeDefined(); expect(tool.description).toBeTruthy(); });
-    it("calls zernioRequest correctly", async () => {
-      const contacts = [{ contactId: "wc-1", name: "Bob", email: "bob@test.com" }];
-      await tool.handler({ accountId: "wa-1", contacts });
-      expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/whatsapp/contacts/bulk", {
-        accountId: "wa-1", contacts,
       });
     });
   });
