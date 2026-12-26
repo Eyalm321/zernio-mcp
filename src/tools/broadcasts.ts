@@ -85,7 +85,7 @@ export const broadcastTools = [
     inputSchema: z.object({
       broadcastId: z.string().describe("The broadcast ID"),
       contactIds: z.array(z.string()).min(1).optional().describe("Zernio contact IDs, from zernio_list_contacts. The API refuses a platform's own ID, such as a WhatsApp wa_id"),
-      phones: z.array(z.string()).min(1).optional().describe("Phone numbers. The API creates a contact for each one that has none. Only people who agreed to get messages from this account"),
+      phones: z.array(z.string()).min(1).optional().describe("Phone numbers, at most 20,000 in one call. The API creates a contact for each one that has none. Only people who agreed to get messages from this account"),
       useSegment: z.boolean().optional().describe("true: add the contacts that match the segment set when the broadcast was created. Set one first: without it this may add every contact. Set isSubscribed: true there to leave out people who unsubscribed"),
     }),
     handler: async (args: { broadcastId: string; contactIds?: string[]; phones?: string[]; useSegment?: boolean }) => {
@@ -136,11 +136,12 @@ export const broadcastTools = [
   },
   {
     name: "zernio_get_broadcast_recipients",
-    description: "Get the recipients of a broadcast, each with its delivery status.",
+    description:
+      "Get the recipients of a broadcast, each with its delivery status, one page at a time (50 unless you set limit). While pagination.hasMore is true there are more: call again with a higher skip. summary.total is the number of all recipients, whatever the page or status filter.",
     inputSchema: z.object({
       broadcastId: z.string().describe("The broadcast ID"),
       status: z.enum(RECIPIENT_STATUSES).optional().describe("Only recipients with this delivery status"),
-      limit: z.number().optional().describe("Max recipients to return"),
+      limit: z.number().optional().describe("Max recipients to return (default 50)"),
       skip: z.number().int().min(0).optional().describe("Recipients to skip, for the next page"),
     }),
     handler: async (args: {

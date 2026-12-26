@@ -4,7 +4,7 @@
 
 ### Added
 - `zernio_add_broadcast_recipients` puts recipients on a broadcast draft, by contact ID, phone number or the draft's segment. Without it no broadcast made here could be sent (#67).
-- `zernio_get_broadcast_recipients` takes `status` and `skip`.
+- `zernio_get_broadcast_recipients` takes `status` and `skip`, and says that it answers one page at a time.
 - `zernio_send_broadcast` and `zernio_schedule_broadcast` say to check the message and the whole recipient list and to get the user's OK first. `zernio_cancel_broadcast` says that messages already sent stay sent.
 
 ### Removed

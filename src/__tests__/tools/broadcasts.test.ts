@@ -165,8 +165,17 @@ describe("broadcastTools", () => {
     it("filters by delivery status and pages", async () => {
       await tool.handler({ broadcastId: "bc-123", status: "failed", limit: 50, skip: 50 });
       expect(mockRequest.mock.calls[0][3]).toEqual({ status: "failed", limit: 50, skip: 50 });
-      expect(tool.inputSchema.safeParse({ broadcastId: "bc-123", status: "failed" }).success).toBe(true);
       expect(tool.inputSchema.safeParse({ broadcastId: "bc-123", status: "bounced" }).success).toBe(false);
+    });
+
+    it.each(["pending", "sent", "delivered", "read", "failed"])("takes the status %s", (status) => {
+      expect(tool.inputSchema.safeParse({ broadcastId: "bc-123", status }).success).toBe(true);
+    });
+
+    it("says that one answer may not be the whole list", () => {
+      expect(tool.description).toContain("50 unless you set limit");
+      expect(tool.description).toContain("pagination.hasMore");
+      expect(tool.description).toContain("summary.total");
     });
   });
 
@@ -187,14 +196,27 @@ describe("broadcastTools", () => {
       expect(mockRequest).not.toHaveBeenCalled();
     });
 
+    it.each(["contactIds", "phones"])("takes %s only with an entry in it", (list) => {
+      expect(tool.inputSchema.safeParse({ broadcastId: "bc-123", [list]: ["x"] }).success).toBe(true);
+      expect(tool.inputSchema.safeParse({ broadcastId: "bc-123", [list]: [] }).success).toBe(false);
+    });
+
     it("says whom each input may reach, and that a scheduled broadcast needs no further step", () => {
       const { phones, useSegment } = tool.inputSchema.shape;
+      expect(phones.description).toContain("at most 20,000");
       expect(phones.description).toContain("creates a contact");
       expect(phones.description).toContain("agreed to get messages");
       expect(useSegment.description).toContain("may add every contact");
       expect(useSegment.description).toContain("isSubscribed: true");
       expect(tool.description).toContain("already scheduled");
     });
+  });
+
+  it.each(["zernio_list_broadcasts", "zernio_get_broadcast_recipients"])("%s takes only a whole skip, from 0 up", (name) => {
+    const { inputSchema } = broadcastTools.find((t) => t.name === name)!;
+    expect(inputSchema.safeParse({ broadcastId: "bc-123", skip: 0 }).success).toBe(true);
+    expect(inputSchema.safeParse({ broadcastId: "bc-123", skip: 1.5 }).success).toBe(false);
+    expect(inputSchema.safeParse({ broadcastId: "bc-123", skip: -1 }).success).toBe(false);
   });
 
   it.each(["zernio_send_broadcast", "zernio_schedule_broadcast"])("%s asks for the user's OK on the message and the whole list", (name) => {
