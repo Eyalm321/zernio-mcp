@@ -40,6 +40,11 @@ describe("adsTools", () => {
       expect(tool.inputSchema).toBeDefined();
     });
 
+    it("takes a whole limit from 1 to 1000", () => {
+      for (const limit of [1, 1000]) expect(tool.inputSchema.safeParse({ accountId: "acc-1", limit }).success, `${limit}`).toBe(true);
+      for (const limit of [0, 1001, 1.5]) expect(tool.inputSchema.safeParse({ accountId: "acc-1", limit }).success, `${limit}`).toBe(false);
+    });
+
     it("sends the required accountId as a query parameter", async () => {
       await tool.handler({ accountId: "acc-1" });
       expect(mockRequest).toHaveBeenCalledWith("GET", "/v1/ads/accounts", undefined, {
@@ -403,7 +408,8 @@ describe("adsTools", () => {
       expect(tool.inputSchema.shape.type.options).toEqual(["customer_list", "website", "lookalike", "meta_engagement"]);
     });
 
-    it("requires the ad account and a known type", () => {
+    it("requires the ad account, a known type and whole retention days", () => {
+      expect(tool.inputSchema.safeParse({ accountId: "acc-1", adAccountId: "act_1", name: "A", type: "website", retentionDays: 1.5 }).success).toBe(false);
       expect(tool.inputSchema.safeParse({ accountId: "acc-1", name: "A", type: "website" }).success).toBe(false);
       expect(tool.inputSchema.safeParse({ accountId: "acc-1", adAccountId: "act_1", name: "A", type: "custom" }).success).toBe(false);
     });
