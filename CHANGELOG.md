@@ -1,6 +1,25 @@
 # Changelog
 
-## Unreleased
+## 3.0.0 (2026-12-26)
+
+Major version: seven tools are gone, and many inputs are renamed or newly required.
+
+### Read first: calls that now spend money, delete data or reach people
+Most of these failed on every call in 2.8.0, because the request was not one the API reads. They work now. If an agent uses this server, have your client ask you before each of them.
+
+- **Money**
+  - `zernio_boost_post` and `zernio_create_ad` put an ad live at once with `status: ACTIVE`. `PAUSED` creates it on hold. `zernio_create_ad` had no `status` before, so the API's own default applied: live at once.
+  - `zernio_update_campaign_status` can activate a campaign, and `zernio_update_ad` can activate an ad or raise its budget.
+  - `zernio_purchase_whatsapp_phone_number` buys a number that is billed every month.
+- **Data deleted for good**
+  - `zernio_update_facebook_page` switches the Page, and Zernio then deletes what it stored for the old one: conversations, messages, contacts, synced posts and follower history. Switching back does not restore it.
+  - `zernio_delete_whatsapp_contact` deletes the whole contact, with every channel it has.
+  - `zernio_update_queue_slot` replaces all slots of a queue, and `zernio_delete_queue_slot` deletes the queue.
+  - `zernio_delete_automation`, `zernio_delete_webhook`, `zernio_delete_gmb_media`, `zernio_delete_gmb_place_action`, `zernio_delete_whatsapp_flow`, `zernio_delete_whatsapp_group` and `zernio_delete_whatsapp_template` send the request the API reads.
+- **Posts and messages**
+  - `zernio_send_broadcast` and `zernio_schedule_broadcast` can reach many people, now that `zernio_add_broadcast_recipients` can fill a broadcast. A message that is sent stays sent.
+  - `zernio_send_whatsapp_flow_message` sends a message, `zernio_enroll_contact_in_sequence` starts a series of them, and `zernio_create_automation` and `zernio_update_automation` set up automatic replies to comments.
+  - `zernio_publish_post_now` and `zernio_reddit_submit_post` publish at once. `zernio_approve_post` lets a waiting post go out.
 
 ### Added
 - `zernio_add_broadcast_recipients` puts recipients on a broadcast draft, by contact ID, phone number or the draft's segment. Without it no broadcast made here could be sent (#67).
@@ -81,6 +100,10 @@
 - Seven more descriptions follow the API: `zernio_request_whatsapp_verification_code` (Zernio may replace a number Meta refuses), `zernio_import_whatsapp_contacts` (refused contacts are in `errors`), `zernio_get_whatsapp_flow_json` (a download URL, not the JSON), `zernio_update_whatsapp_flow` (drafts only), `zernio_set_whatsapp_display_name` (Meta reviews it), `zernio_delete_whatsapp_template` (the name is blocked for 30 days) and `zernio_create_campaign` (not for AppLovin) (#64).
 - `zernio_invite_user` says that the API's documentation does not have its call, and names `zernio_create_invite_token` as the documented way (#64).
 - Eight tools now say what the API warns about, such as data that is deleted for good or a step that cannot be undone: `zernio_disconnect_account`, `zernio_connect_whatsapp`, `zernio_publish_whatsapp_flow`, `zernio_deprecate_whatsapp_flow`, `zernio_unpublish_post`, `zernio_delete_contact`, `zernio_delete_ad` and `zernio_remove_user`. What they do has not changed (#64).
+
+### Maintenance
+- `vitest` 5.1.2 and `@types/node` 22.20.7 (dev only, #59).
+- CI and publish workflows use `actions/setup-node` 7.2.0 (#62).
 
 ## 2.8.0 (2026-12-24)
 
