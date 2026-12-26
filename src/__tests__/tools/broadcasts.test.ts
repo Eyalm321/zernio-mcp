@@ -187,8 +187,18 @@ describe("broadcastTools", () => {
       expect(mockRequest).not.toHaveBeenCalled();
     });
 
-    it("says that phones create contacts", () => {
-      expect(tool.inputSchema.shape.phones.description).toContain("creates a contact");
+    it("says whom each input may reach, and that a scheduled broadcast needs no further step", () => {
+      const { phones, useSegment } = tool.inputSchema.shape;
+      expect(phones.description).toContain("creates a contact");
+      expect(phones.description).toContain("agreed to get messages");
+      expect(useSegment.description).toContain("may add every contact");
+      expect(useSegment.description).toContain("isSubscribed: true");
+      expect(tool.description).toContain("already scheduled");
     });
+  });
+
+  it.each(["zernio_send_broadcast", "zernio_schedule_broadcast"])("%s asks for the user's OK on the message and the whole list", (name) => {
+    const { description } = broadcastTools.find((t) => t.name === name)!;
+    expect(description).toMatch(/check the message and the whole recipient list,? and get the user's OK/i);
   });
 });

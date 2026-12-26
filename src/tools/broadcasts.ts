@@ -81,12 +81,12 @@ export const broadcastTools = [
   {
     name: "zernio_add_broadcast_recipients",
     description:
-      "Add recipients to a broadcast. Give contactIds, phones, useSegment, or more than one of them. Nothing is sent until the broadcast is sent or scheduled. Returns how many were added and how many were skipped (duplicates, or contacts without the channel). Check the list with zernio_get_broadcast_recipients before sending.",
+      "Add recipients to a broadcast; it does not send. Use it on a draft: on a broadcast that is already scheduled, the people added may get the message at its time with no further step. Give contactIds, phones, useSegment, or more than one of them. Returns how many were added and how many were skipped (duplicates, or contacts without the channel). Check the list with zernio_get_broadcast_recipients before sending.",
     inputSchema: z.object({
       broadcastId: z.string().describe("The broadcast ID"),
       contactIds: z.array(z.string()).min(1).optional().describe("Zernio contact IDs, from zernio_list_contacts. The API refuses a platform's own ID, such as a WhatsApp wa_id"),
-      phones: z.array(z.string()).min(1).optional().describe("Phone numbers. The API creates a contact for each one that has none"),
-      useSegment: z.boolean().optional().describe("true: add the contacts that match the segment set when the broadcast was created"),
+      phones: z.array(z.string()).min(1).optional().describe("Phone numbers. The API creates a contact for each one that has none. Only people who agreed to get messages from this account"),
+      useSegment: z.boolean().optional().describe("true: add the contacts that match the segment set when the broadcast was created. Set one first: without it this may add every contact. Set isSubscribed: true there to leave out people who unsubscribed"),
     }),
     handler: async (args: { broadcastId: string; contactIds?: string[]; phones?: string[]; useSegment?: boolean }) => {
       if (!args.contactIds?.length && !args.phones?.length && !args.useSegment) {
@@ -101,7 +101,8 @@ export const broadcastTools = [
   },
   {
     name: "zernio_schedule_broadcast",
-    description: "Schedule a broadcast to be sent at a specific date and time.",
+    description:
+      "Schedule a broadcast to be sent at a specific date and time. It goes out by itself at that time; zernio_cancel_broadcast stops only what is not sent yet. Check the message and the whole recipient list and get the user's OK first.",
     inputSchema: z.object({
       broadcastId: z.string().describe("The broadcast ID to schedule"),
       scheduledAt: z.string().describe("ISO datetime string for when to send the broadcast"),
@@ -114,7 +115,8 @@ export const broadcastTools = [
   },
   {
     name: "zernio_send_broadcast",
-    description: "Send a draft broadcast to its recipients now. The API refuses a broadcast without recipients.",
+    description:
+      "Send a draft broadcast to all its recipients now. This cannot be undone. First check the message and the whole recipient list, and get the user's OK for both. The API refuses a broadcast without recipients.",
     inputSchema: z.object({
       broadcastId: z.string().describe("The broadcast ID to send now"),
     }),
@@ -124,7 +126,7 @@ export const broadcastTools = [
   },
   {
     name: "zernio_cancel_broadcast",
-    description: "Cancel a scheduled broadcast before it is sent.",
+    description: "Cancel a broadcast that is scheduled or being sent. Messages already sent stay sent.",
     inputSchema: z.object({
       broadcastId: z.string().describe("The broadcast ID to cancel"),
     }),
