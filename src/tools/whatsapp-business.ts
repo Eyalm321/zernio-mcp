@@ -116,15 +116,15 @@ export const whatsappBusinessTools = [
   {
     name: "zernio_purchase_whatsapp_phone_number",
     description:
-      "Buy a WhatsApp Business phone number. This spends money: with a payment method on file the number is bought at once and billed every month until it is released. A regulated country answers kyc_required instead.",
+      "Buy a WhatsApp Business phone number. This spends money: with a payment method on file the number is bought at once and billed every month until it is released. Prices per country (monthlyCents, no key needed): https://zernio.com/api/v1/phone-numbers/countries. A regulated country answers kyc_required instead.",
     inputSchema: z.object({
       profileId: z.string().describe("The profile ID the number belongs to"),
       country: z.string().length(2).describe("Two-letter country code (e.g. 'US', 'GB'). The price depends on it"),
       phoneNumber: z.string().optional().describe("One exact available number to buy, with country code. Left out, Zernio picks one"),
-      purchaseIntentId: z.string().optional().describe("Any unique value. Send the same one when you retry, so the retry cannot buy a second number"),
-      allowMultiple: z.boolean().optional().describe("Confirm a second purchase within 10 minutes, which the API refuses otherwise"),
+      purchaseIntentId: z.string().min(1).max(100).describe("A new unique value for each number you want to buy. Send the same one when you retry: the API then answers already_purchased instead of buying a second number"),
+      allowMultiple: z.boolean().optional().describe("Confirm a second purchase within 10 minutes, which the API refuses otherwise. Not for a retry"),
     }),
-    handler: async (args: { profileId: string; country: string; phoneNumber?: string; purchaseIntentId?: string; allowMultiple?: boolean }) => {
+    handler: async (args: { profileId: string; country: string; phoneNumber?: string; purchaseIntentId: string; allowMultiple?: boolean }) => {
       return zernioRequest("POST", "/v1/whatsapp/phone-numbers/purchase", {
         profileId: args.profileId,
         country: args.country,
@@ -137,7 +137,7 @@ export const whatsappBusinessTools = [
   {
     name: "zernio_request_whatsapp_verification_code",
     description:
-      "Request the code that verifies a WhatsApp number. For a number bought through Zernio give phoneNumberId: Zernio reads the code itself. For your own number that Meta wants verified again give accountId: the code arrives on your phone, and zernio_verify_whatsapp_phone_number takes it (one request per 10 minutes).",
+      "Request the code that verifies a WhatsApp number. For a number bought through Zernio give phoneNumberId: Zernio reads the code itself. If Meta refuses a bought number that was never live, Zernio puts a different number on the same record and answers replaced: true with newPhoneNumber. For your own number that Meta wants verified again give accountId: the code arrives on your phone, and zernio_verify_whatsapp_phone_number takes it (one request per 10 minutes).",
     inputSchema: z.object({
       phoneNumberId: z.string().optional().describe("A number bought through Zernio: its ID from zernio_list_whatsapp_phone_numbers"),
       accountId: z.string().optional().describe("Your own number: the WhatsApp Business account ID"),
@@ -325,7 +325,7 @@ export const whatsappBusinessTools = [
   },
   {
     name: "zernio_delete_whatsapp_template",
-    description: "Permanently delete one language of a WhatsApp Business message template. For a template in several languages, call it once per language.",
+    description: "Permanently delete one language of a WhatsApp Business message template. For a template in several languages, call it once per language. The name of a deleted approved template cannot be used again for 30 days.",
     inputSchema: z.object({
       templateName: z.string().describe("The template name to delete"),
       accountId: z.string().describe("The WhatsApp Business account ID"),
@@ -369,7 +369,7 @@ export const whatsappBusinessTools = [
   },
   {
     name: "zernio_set_whatsapp_display_name",
-    description: "Set or update the display name of a WhatsApp Business profile.",
+    description: "Request a new display name for a WhatsApp Business profile. Meta reviews it first, usually within 1 to 3 business days; zernio_get_whatsapp_display_name shows the review status.",
     inputSchema: z.object({
       accountId: z.string().describe("The WhatsApp Business account ID"),
       displayName: z.string().describe("The new display name for the business profile"),
@@ -397,7 +397,7 @@ export const whatsappBusinessTools = [
   },
   {
     name: "zernio_update_whatsapp_flow",
-    description: "Update an existing WhatsApp Flow's metadata (e.g. name).",
+    description: "Rename a WhatsApp Flow that is still a draft. A published flow cannot be changed.",
     inputSchema: z.object({
       flowId: z.string().describe("The WhatsApp Flow ID to update"),
       accountId: z.string().describe("The WhatsApp Business account ID"),
@@ -423,7 +423,7 @@ export const whatsappBusinessTools = [
   },
   {
     name: "zernio_get_whatsapp_flow_json",
-    description: "Get the JSON definition of a WhatsApp Flow.",
+    description: "Get a temporary download URL (download_url) for the JSON definition of a WhatsApp Flow. The answer does not hold the JSON itself.",
     inputSchema: z.object({
       flowId: z.string().describe("The WhatsApp Flow ID"),
       accountId: z.string().describe("The WhatsApp Business account ID"),
@@ -612,7 +612,7 @@ export const whatsappBusinessTools = [
   },
   {
     name: "zernio_import_whatsapp_contacts",
-    description: "Import up to 1000 contacts with WhatsApp numbers at once. A contact that exists already is skipped.",
+    description: "Import up to 1000 contacts with WhatsApp numbers at once. A contact that exists already is skipped. A contact the API refuses, such as one with an invalid number, is listed in errors while the call still succeeds, so check errors.",
     inputSchema: z.object({
       profileId: z.string().describe("The profile ID the contacts belong to"),
       accountId: z.string().describe("The WhatsApp Business account ID"),
@@ -627,24 +627,6 @@ export const whatsappBusinessTools = [
         profileId: args.profileId,
         accountId: args.accountId,
         contacts: args.contacts.map(({ name, phoneNumber, email }) => ({ name, platformIdentifier: phoneNumber, email })),
-      });
-    },
-  },
-  {
-    name: "zernio_bulk_update_whatsapp_contacts",
-    description: "Update multiple WhatsApp contacts at once in a connected WhatsApp Business account.",
-    inputSchema: z.object({
-      accountId: z.string().describe("The WhatsApp Business account ID"),
-      contacts: z.array(z.object({
-        contactId: z.string().describe("The contact ID to update"),
-        name: z.string().optional().describe("Updated contact name"),
-        email: z.string().optional().describe("Updated contact email"),
-      })).describe("Array of contacts to update"),
-    }),
-    handler: async (args: { accountId: string; contacts: Array<{ contactId: string; name?: string; email?: string }> }) => {
-      return zernioRequest("POST", "/v1/whatsapp/contacts/bulk", {
-        accountId: args.accountId,
-        contacts: args.contacts,
       });
     },
   },

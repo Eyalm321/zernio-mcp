@@ -12,18 +12,6 @@ export const profileTools = [
     },
   },
   {
-    name: "zernio_update_profile",
-    description: "Update the current user's Zernio profile information.",
-    inputSchema: z.object({
-      name: z.string().optional().describe("Updated display name"),
-      email: z.string().optional().describe("Updated email address"),
-      timezone: z.string().optional().describe("Updated timezone (e.g. 'America/New_York')"),
-    }),
-    handler: async (args: { name?: string; email?: string; timezone?: string }) => {
-      return zernioRequest("PUT", "/v1/profile", { name: args.name, email: args.email, timezone: args.timezone });
-    },
-  },
-  {
     name: "zernio_list_account_groups",
     description: "List all account groups used to organize social media accounts.",
     inputSchema: z.object({}),
@@ -74,7 +62,8 @@ export const profileTools = [
   },
   {
     name: "zernio_invite_user",
-    description: "Invite a new team member to the Zernio workspace.",
+    description:
+      "Invite a new team member by email. Unproven: the API's documentation does not have this call. Use zernio_create_invite_token, the documented way.",
     inputSchema: z.object({
       email: z.string().describe("Email address of the person to invite"),
       role: z.string().describe("Role to assign: admin, editor, viewer"),

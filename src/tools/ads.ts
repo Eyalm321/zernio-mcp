@@ -46,7 +46,7 @@ export const adsTools = [
   },
   {
     name: "zernio_create_campaign",
-    description: "Create an empty ad campaign, without ad sets or ads. It is created paused and spends nothing until it has ads and is resumed with zernio_update_campaign_status. Not for Amazon and Apple Ads: they need settings this tool does not take.",
+    description: "Create an empty ad campaign, without ad sets or ads. It is created paused and spends nothing until it has ads and is resumed with zernio_update_campaign_status. Not for Amazon, Apple and AppLovin Ads: they need settings this tool does not take.",
     inputSchema: z.object({
       accountId: z.string().describe("The Zernio account ID of the ads connection (from zernio_list_accounts)"),
       adAccountId: z.string().describe("The platform ad account ID (from zernio_list_ad_accounts, e.g. act_123 for Meta)"),
@@ -155,16 +155,6 @@ export const adsTools = [
         callToAction: args.callToAction,
         linkUrl: args.linkUrl,
       });
-    },
-  },
-  {
-    name: "zernio_sync_ads",
-    description: "Sync ads data from the connected platform to refresh campaign and ad status.",
-    inputSchema: z.object({
-      accountId: z.string().describe("The ad account ID to sync"),
-    }),
-    handler: async (args: { accountId: string }) => {
-      return zernioRequest("GET", "/v1/ads/sync", undefined, { accountId: args.accountId });
     },
   },
   {

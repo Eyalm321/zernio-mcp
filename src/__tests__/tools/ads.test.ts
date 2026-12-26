@@ -14,8 +14,8 @@ describe("adsTools", () => {
     mockRequest.mockClear();
   });
 
-  it("exports 19 tools", () => {
-    expect(adsTools).toHaveLength(19);
+  it("exports 18 tools", () => {
+    expect(adsTools).toHaveLength(18);
   });
 
   it("has no duplicate tool names", () => {
@@ -327,9 +327,9 @@ describe("adsTools", () => {
 
     it("takes only the ages the API takes, and requires the ad account", () => {
       expect(tool.inputSchema.safeParse({ ...args, ageMin: 13, ageMax: 65 }).success).toBe(true);
-      expect(tool.inputSchema.safeParse({ ...args, ageMin: 12 }).success).toBe(false);
-      expect(tool.inputSchema.safeParse({ ...args, ageMax: 66 }).success).toBe(false);
-      expect(tool.inputSchema.safeParse({ ...args, adAccountId: undefined }).success).toBe(false);
+      for (const wrong of [{ ageMin: 12 }, { ageMin: 66 }, { ageMin: 20.5 }, { ageMax: 12 }, { ageMax: 66 }, { ageMax: 20.5 }, { adAccountId: undefined }]) {
+        expect(tool.inputSchema.safeParse({ ...args, ...wrong }).success, JSON.stringify(wrong)).toBe(false);
+      }
     });
 
     it("makes the caller say whether the ad goes live", () => {
@@ -343,29 +343,6 @@ describe("adsTools", () => {
       expect(tool.inputSchema.safeParse({ ...args, budgetAmount: 0 }).success).toBe(false);
       await expect(tool.handler({ ...args, budgetType: "lifetime" })).rejects.toThrow(/endDate is required/);
       expect(mockRequest).not.toHaveBeenCalled();
-    });
-  });
-
-  // 10. zernio_sync_ads
-  describe("zernio_sync_ads", () => {
-    const tool = adsTools.find((t: any) => t.name === "zernio_sync_ads")!;
-
-    it("exists with correct name", () => {
-      expect(tool).toBeDefined();
-      expect(tool.name).toBe("zernio_sync_ads");
-    });
-
-    it("has a description", () => {
-      expect(tool.description).toBeTruthy();
-    });
-
-    it("has a valid input schema", () => {
-      expect(tool.inputSchema).toBeDefined();
-    });
-
-    it("calls zernioRequest correctly", async () => {
-      await tool.handler({ accountId: "ad-acc-1" });
-      expect(mockRequest).toHaveBeenCalledWith("GET", "/v1/ads/sync", undefined, { accountId: "ad-acc-1" });
     });
   });
 
@@ -468,7 +445,7 @@ describe("adsTools", () => {
     it("refuses input the API refuses", () => {
       const input = { accountId: "a", adAccountId: "ad", name: "n", goal: "traffic", budgetAmount: 5, budgetType: "daily", status: "PAUSED" };
       expect(tool.inputSchema.safeParse({ ...input, ageMin: 13, ageMax: 65, interests: [{ id: "1", name: "Fitness" }] }).success).toBe(true);
-      for (const wrong of [{ adAccountId: undefined }, { budgetAmount: 0 }, { ageMin: 12 }, { ageMax: 66 }, { interests: ["Fitness"] }]) {
+      for (const wrong of [{ adAccountId: undefined }, { budgetAmount: 0 }, { ageMin: 12 }, { ageMin: 66 }, { ageMin: 20.5 }, { ageMax: 12 }, { ageMax: 66 }, { ageMax: 20.5 }, { interests: ["Fitness"] }]) {
         expect(tool.inputSchema.safeParse({ ...input, ...wrong }).success, JSON.stringify(wrong)).toBe(false);
       }
     });

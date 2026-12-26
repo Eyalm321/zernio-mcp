@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Removed
+- Seven tools whose endpoint the API does not have, so no call can work (#64):
+  - `zernio_trigger_whatsapp_flow`: use `zernio_send_whatsapp_flow_message`.
+  - `zernio_bulk_update_whatsapp_contacts`: use `zernio_update_whatsapp_contact`, one contact at a time.
+  - `zernio_list_media`, `zernio_delete_media`, `zernio_list_post_labels`, `zernio_update_profile` and `zernio_sync_ads`: we know of no replacement in the API.
+
 ### Input changes
 - The queue tools take `profileId`, and `queueId` for one queue: the API has named queues of weekly slots, not single slots with an ID. `zernio_create_queue_slot` takes `name`, `timezone` and `slots` (`[{dayOfWeek, time}]`). `zernio_update_queue_slot` takes `timezone` and `slots`, which replace the queue's whole list. `zernio_preview_queue` takes `count` instead of `days`.
 - `zernio_update_queue_slot` and `zernio_delete_queue_slot` require `queueId`. Without it the API rewrites the profile's default queue, or deletes all of its queues.
@@ -36,7 +42,7 @@
 - `zernio_update_whatsapp_business_profile` takes `about`, `websites` (a list, at most two) and `vertical` instead of `displayName`, `website` and `category`; the display name has its own tool.
 - `zernio_create_whatsapp_template` and `zernio_update_whatsapp_template` gain `bodyExamples` and `headerExample`, the sample values of the variables. The update requires `body`, because the new content replaces the whole template, buttons and media included. The update and `zernio_get_whatsapp_template` gain `language`.
 - `zernio_delete_whatsapp_template` requires `language` and deletes that one: without it the API deletes the template in every language.
-- `zernio_purchase_whatsapp_phone_number` takes `profileId` and `country` instead of `accountId`, `countryCode` and `areaCode`, and gains `phoneNumber`, `purchaseIntentId` and `allowMultiple`. **It spends money:** every call failed before, and now it buys a number that is billed monthly.
+- `zernio_purchase_whatsapp_phone_number` takes `profileId` and `country` instead of `accountId`, `countryCode` and `areaCode`, and gains `phoneNumber` and `allowMultiple`. It requires `purchaseIntentId`, a unique value per purchase: a retry with the same one cannot buy a second number. **It spends money:** every call failed before, and now it buys a number that is billed monthly.
 - `zernio_list_whatsapp_phone_numbers` takes `profileId` and `status` instead of `accountId`. The tools that read or release one number take only `phoneNumberId`.
 - `zernio_request_whatsapp_verification_code` takes `phoneNumberId` for a number bought through Zernio, or `accountId` for your own; `method` is optional. `zernio_verify_whatsapp_phone_number` drops `phoneNumberId`.
 - `zernio_create_whatsapp_group` and `zernio_update_whatsapp_group` take `subject` instead of `name`, and gain `description` and `joinApprovalMode`. A new group has no `participants`: people join by its invite link. The participant and join request tools take `phoneNumbers` instead of `participants` and `requestIds`.
@@ -67,6 +73,8 @@
 - The WhatsApp template, phone number, group, flow and profile tools sent names the API does not read, or left out ones it requires; `zernio_upload_whatsapp_flow_json` called an endpoint the API does not have (#64).
 - The WhatsApp contact tools use `/v1/contacts`, the contacts of the documented API, so their IDs also work in the other contact tools. `zernio_delete_whatsapp_contact` therefore deletes the whole contact, with every channel it has (#64).
 - `zernio_get_account_health` with an `accountId` checks that account; the API ignored the ID and returned every account (#64).
+- Seven more descriptions follow the API: `zernio_request_whatsapp_verification_code` (Zernio may replace a number Meta refuses), `zernio_import_whatsapp_contacts` (refused contacts are in `errors`), `zernio_get_whatsapp_flow_json` (a download URL, not the JSON), `zernio_update_whatsapp_flow` (drafts only), `zernio_set_whatsapp_display_name` (Meta reviews it), `zernio_delete_whatsapp_template` (the name is blocked for 30 days) and `zernio_create_campaign` (not for AppLovin) (#64).
+- `zernio_invite_user` says that the API's documentation does not have its call, and names `zernio_create_invite_token` as the documented way (#64).
 - Eight tools now say what the API warns about, such as data that is deleted for good or a step that cannot be undone: `zernio_disconnect_account`, `zernio_connect_whatsapp`, `zernio_publish_whatsapp_flow`, `zernio_deprecate_whatsapp_flow`, `zernio_unpublish_post`, `zernio_delete_contact`, `zernio_delete_ad` and `zernio_remove_user`. What they do has not changed (#64).
 
 ## 2.8.0 (2026-12-24)

@@ -305,17 +305,6 @@ export const socialTools = [
       return zernioRequest("GET", apiPath`/v1/whatsapp/flows/${args.flowId}`, undefined, { accountId: args.accountId });
     },
   },
-  {
-    name: "zernio_trigger_whatsapp_flow",
-    description: "Trigger a WhatsApp flow for a specific contact.",
-    inputSchema: z.object({
-      flowId: z.string().describe("The WhatsApp flow ID"),
-      contactId: z.string().describe("The contact ID to trigger the flow for"),
-    }),
-    handler: async (args: { flowId: string; contactId: string }) => {
-      return zernioRequest("POST", apiPath`/v1/whatsapp/flows/${args.flowId}/trigger`, { contactId: args.contactId });
-    },
-  },
   // Tags
   {
     name: "zernio_list_contact_tags",

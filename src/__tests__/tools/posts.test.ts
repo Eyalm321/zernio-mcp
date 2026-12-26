@@ -20,8 +20,8 @@ describe("postTools", () => {
     mockMultipart.mockClear();
   });
 
-  it("exports 26 tools", () => {
-    expect(postTools).toHaveLength(26);
+  it("exports 23 tools", () => {
+    expect(postTools).toHaveLength(23);
   });
 
   it("has no duplicate tool names", () => {
@@ -209,35 +209,6 @@ describe("postTools", () => {
       expect(mockRequest).toHaveBeenCalledWith("POST", "/v1/media/presign", {
         filename: "photo.jpg", contentType: "image/jpeg",
       });
-    });
-  });
-
-  describe("zernio_list_media", () => {
-    const tool = postTools.find((t) => t.name === "zernio_list_media")!;
-    it("exists with description", () => { expect(tool).toBeDefined(); expect(tool.description).toBeTruthy(); });
-    it("calls zernioRequest correctly", async () => {
-      await tool.handler({ type: "image", limit: 50 });
-      expect(mockRequest).toHaveBeenCalledWith("GET", "/v1/media", undefined, {
-        type: "image", limit: 50,
-      });
-    });
-  });
-
-  describe("zernio_delete_media", () => {
-    const tool = postTools.find((t) => t.name === "zernio_delete_media")!;
-    it("exists with description", () => { expect(tool).toBeDefined(); expect(tool.description).toBeTruthy(); });
-    it("calls zernioRequest correctly", async () => {
-      await tool.handler({ mediaId: "media-1" });
-      expect(mockRequest).toHaveBeenCalledWith("DELETE", "/v1/media/media-1");
-    });
-  });
-
-  describe("zernio_list_post_labels", () => {
-    const tool = postTools.find((t) => t.name === "zernio_list_post_labels")!;
-    it("exists with description", () => { expect(tool).toBeDefined(); expect(tool.description).toBeTruthy(); });
-    it("calls zernioRequest correctly", async () => {
-      await tool.handler({} as any);
-      expect(mockRequest).toHaveBeenCalledWith("GET", "/v1/posts/labels");
     });
   });
 
