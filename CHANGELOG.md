@@ -16,10 +16,21 @@ Most of these failed on every call in 2.8.0, because the request was not one the
   - `zernio_delete_whatsapp_contact` deletes the whole contact, with every channel it has.
   - `zernio_update_queue_slot` replaces all slots of a queue, and `zernio_delete_queue_slot` deletes the queue.
   - `zernio_delete_automation`, `zernio_delete_webhook`, `zernio_delete_gmb_media`, `zernio_delete_gmb_place_action`, `zernio_delete_whatsapp_flow`, `zernio_delete_whatsapp_group` and `zernio_delete_whatsapp_template` send the request the API reads.
+  - `zernio_update_gmb_food_menus` removes every menu you leave out from the public Google listing, and `zernio_set_messenger_menu` replaces the whole menu.
+  - `zernio_update_whatsapp_template` replaces the whole template, buttons and media included. This tool cannot put those back.
+  - `zernio_remove_whatsapp_group_participants` removes people from a group.
 - **Posts and messages**
   - `zernio_send_broadcast` and `zernio_schedule_broadcast` can reach many people, now that `zernio_add_broadcast_recipients` can fill a broadcast. A message that is sent stays sent.
   - `zernio_send_whatsapp_flow_message` sends a message, `zernio_enroll_contact_in_sequence` starts a series of them, and `zernio_create_automation` and `zernio_update_automation` set up automatic replies to comments.
   - `zernio_publish_post_now` and `zernio_reddit_submit_post` publish at once. `zernio_approve_post` lets a waiting post go out.
+  - `zernio_activate_sequence` starts the messages to everyone enrolled in a sequence. It sends the same request as before, but sequences can be created and filled now.
+  - `zernio_add_whatsapp_group_participants` puts people into a group.
+  - `zernio_update_post_metadata` changes a video already published, its privacy too: it can make a private YouTube video public.
+  - `zernio_twitter_like` and `zernio_reddit_upvote` act in public under the account's name, and `zernio_switch_linkedin_organization` changes who later posts go out as.
+- **Access, and data that leaves the account**
+  - `zernio_create_invite_token` makes a link that lets whoever holds it into the team.
+  - `zernio_create_webhook` and `zernio_update_webhook` send events, messages among them, to any `https://` address.
+  - `zernio_connect_whatsapp` moves the account's events to Zernio at once: a callback URL set before stops getting them.
 
 ### Added
 - `zernio_add_broadcast_recipients` puts recipients on a broadcast draft, by contact ID, phone number or the draft's segment. Without it no broadcast made here could be sent (#67).
